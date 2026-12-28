@@ -1,6 +1,6 @@
-import { Hand, HandHelping, Map as MapIcon, MapPin, Route, TriangleAlert, type LucideIcon } from 'lucide-react';
+import { Hand, HandHelping, Map as MapIcon, MapPin, Route, type LucideIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import type { AlertTimeline, PatientVisit } from '../../../../shared/types.ts';
+import type { AlertTimeline, JourneyStage, PatientVisit } from '../../../../shared/types.ts';
 import { useDisplaySettings } from '../../hooks/useDisplaySettings.tsx';
 import { useSpeech } from '../../hooks/useSpeech.ts';
 import { a11yText as a, placeText, statusClip, statusSpeech } from '../../translations/accessibility.ts';
@@ -11,7 +11,8 @@ import { patientText as p, statusGuide } from '../../translations/patient.ts';
 import { statusIcons } from '../common/StatusPill.tsx';
 import { Button, Dialog, VisitNumber } from '../common/ui.tsx';
 import { FeedbackCard } from '../patient/FeedbackCard.tsx';
-import { ImmediateHelp } from '../patient/ReportDialog.tsx';
+import { JourneySteps } from '../patient/JourneySteps.tsx';
+import { ImmediateHelp, ReportButton } from '../patient/ReportDialog.tsx';
 import { SpeakButton } from './SpeakButton.tsx';
 
 function Tile({ icon: Icon, label, hint, tone, onClick }: { icon: LucideIcon; label: string; hint: string; tone: string; onClick: () => void }) {
@@ -26,10 +27,10 @@ function Tile({ icon: Icon, label, hint, tone, onClick }: { icon: LucideIcon; la
   );
 }
 
-type Props = { visit: PatientVisit; latest?: AlertTimeline; onReport: () => void; onJourney: () => void; onMap: () => void };
+type Props = { visit: PatientVisit; journey?: JourneyStage[]; latest?: AlertTimeline; onReport: () => void; onJourney: () => void; onMap: () => void };
 
 /** Few words, large pictures, and one button that explains the situation aloud. */
-export function SimpleHome({ visit, latest, onReport, onJourney, onMap }: Props) {
+export function SimpleHome({ visit, journey, latest, onReport, onJourney, onMap }: Props) {
   const { tr } = useI18n();
   const [helping, setHelping] = useState(false);
   const Icon = statusIcons[visit.status];
@@ -39,7 +40,8 @@ export function SimpleHome({ visit, latest, onReport, onJourney, onMap }: Props)
   return (
     <>
       <section aria-live="polite" className={`rounded-2xl border-2 p-5 text-center ${called ? 'border-teal-deep bg-teal-deep text-white' : 'border-navy bg-white'}`}>
-        <Icon aria-hidden size={80} className={`mx-auto ${called ? 'rtl:-scale-x-100' : 'text-teal-deep'}`} />
+        {journey && <div className="-mx-3 mb-4 rounded-xl bg-white p-2 text-navy"><JourneySteps stages={journey} iconsOnly /></div>}
+        <Icon aria-hidden size={64} className={`mx-auto ${called ? 'rtl:-scale-x-100' : 'text-teal-deep'}`} />
         <h2 className="mt-2 text-3xl leading-snug font-bold">{tr(statusGuide[visit.status].title)}</h2>
         {!done && visit.status !== 'additional_tests' && (
           <p className={`mt-3 flex items-center justify-center gap-3 border-t-2 pt-3 text-2xl font-bold ${called ? 'border-white/40' : 'border-line'}`}>
@@ -59,7 +61,7 @@ export function SimpleHome({ visit, latest, onReport, onJourney, onMap }: Props)
       {done && <FeedbackCard simple given={visit.feedbackGiven} />}
       {!done && (
         <>
-          <Tile icon={TriangleAlert} label={tr(p.conditionChanged)} hint={tr(p.conditionHint)} tone="border-danger bg-danger text-white" onClick={onReport} />
+          <ReportButton onClick={onReport} />
           <ImmediateHelp />
         </>
       )}

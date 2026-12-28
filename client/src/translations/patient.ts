@@ -10,6 +10,9 @@ export const patientText = {
   noPlace: { ar: 'لم يُحدَّد مكان بعد. اسأل أقرب موظف.', en: 'No place assigned yet. Ask the nearest staff member.' },
   nextStep: { ar: 'الخطوة التالية', en: 'Next step' },
   lastChange: { ar: 'آخر تغيير: {time}', en: 'Last change: {time}' },
+  callNone: { ar: 'لا يوجد نداء لك الآن', en: 'You are not being called now' },
+  callNow: { ar: 'نداء إلى غرفة الفحص {room}', en: 'Called to Examination Room {room}' },
+  callDone: { ar: 'تم نداؤك الساعة {time}', en: 'You were called at {time}' },
   orderTitle: { ar: 'لماذا قد يُنادى غيري قبلي؟', en: 'Why might someone be called before me?' },
   orderBody: {
     ar: 'يعتمد ترتيب النداء على التقييم الطبي الذي يجريه الطاقم، وليس على وقت الوصول. لذلك لا يمكننا تحديد موعد للنداء.',
@@ -55,6 +58,17 @@ export const patientText = {
   stateIfNeeded: { ar: 'عند الحاجة فقط', en: 'Only if needed' },
   stateSkipped: { ar: 'لم تشملها زيارتك', en: 'Not part of your visit' },
 } satisfies Record<string, Text>;
+
+/** One word each, to fit seven in a row on a phone. */
+export const stageNames: Record<VisitStatus, Text> = {
+  registered: { ar: 'التسجيل', en: 'Arrival' },
+  assessed: { ar: 'التقييم', en: 'Assess' },
+  waiting: { ar: 'الانتظار', en: 'Wait' },
+  called: { ar: 'النداء', en: 'Call' },
+  in_examination: { ar: 'الفحص', en: 'Exam' },
+  additional_tests: { ar: 'فحوصات', en: 'Tests' },
+  completed: { ar: 'الانتهاء', en: 'Finish' },
+};
 
 /** What is happening, and the next administrative step. Never suggests that waiting is medically safe. */
 export const statusGuide: Record<VisitStatus, { title: Text; next: Text }> = {

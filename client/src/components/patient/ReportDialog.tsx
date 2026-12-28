@@ -21,6 +21,27 @@ export function ImmediateHelp() {
   );
 }
 
+/**
+ * Stays on screen above the navigation bar however long the page gets, and settles into its place once
+ * the patient scrolls down to it.
+ */
+export function ReportButton({ onClick }: { onClick: () => void }) {
+  const { tr } = useI18n();
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="sticky bottom-[calc(5rem+env(safe-area-inset-bottom))] z-10 flex min-h-18 w-full items-center gap-4 rounded-2xl border-2 border-white bg-danger px-5 py-2.5 text-start text-white shadow-lg transition-colors hover:bg-[#912018]"
+    >
+      <TriangleAlert aria-hidden size={36} className="shrink-0" />
+      <span>
+        <span className="block text-2xl leading-snug font-bold">{tr(p.conditionChanged)}</span>
+        <span className="block">{tr(p.conditionHint)}</span>
+      </span>
+    </button>
+  );
+}
+
 /** Success appears only after the server confirms the report was stored. */
 export function ReportDialog({ onClose }: { onClose: () => void }) {
   const { tr } = useI18n();

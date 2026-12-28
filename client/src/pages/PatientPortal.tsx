@@ -9,9 +9,10 @@ import { SpeakButton } from '../components/accessibility/SpeakButton.tsx';
 import { statusIcons } from '../components/common/StatusPill.tsx';
 import { Brand, Button, ConnectionBanner, Dialog, LanguageToggle, Loading, VisitNumber } from '../components/common/ui.tsx';
 import { FeedbackCard } from '../components/patient/FeedbackCard.tsx';
-import { ImmediateHelp, ReportDialog } from '../components/patient/ReportDialog.tsx';
+import { ImmediateHelp, ReportButton, ReportDialog } from '../components/patient/ReportDialog.tsx';
 import { UnconfirmedReport } from '../components/patient/UnconfirmedReport.tsx';
 import { HospitalMap } from '../components/patient/HospitalMap.tsx';
+import { JourneySteps } from '../components/patient/JourneySteps.tsx';
 import { JourneyTimeline, ReportTimeline } from '../components/patient/Timelines.tsx';
 import { DisplaySettingsProvider, EASY, NORMAL, useDisplaySettings } from '../hooks/useDisplaySettings.tsx';
 import { usePoll } from '../hooks/usePoll.ts';
@@ -169,9 +170,9 @@ function Portal() {
       <main className={compact ? 'space-y-3 p-3' : 'space-y-4 p-4'}>
         <UnconfirmedReport reports={reports.data} />
         {tab === 'home' && settings.simple ? (
-          <SimpleHome visit={v} latest={reports.data?.[0]} onReport={() => setReporting(true)} onJourney={() => openTab('visit')} onMap={() => openMap()} />
+          <SimpleHome visit={v} journey={journey.data} latest={reports.data?.[0]} onReport={() => setReporting(true)} onJourney={() => openTab('visit')} onMap={() => openMap()} />
         ) : tab === 'home' ? (
-          <Home visit={v} latest={reports.data?.[0]} onReport={() => setReporting(true)} onMap={() => openMap()} />
+          <Home visit={v} journey={journey.data} latest={reports.data?.[0]} onReport={() => setReporting(true)} onMap={() => openMap()} />
         ) : tab === 'map' ? (
           <>
             <HospitalMap key={mapRequest.id} visit={v} destination={mapRequest.destination} />
@@ -183,7 +184,7 @@ function Portal() {
         <p className="pt-2 text-center text-sm text-muted">{tr(common.demoNotice)}</p>
       </main>
 
-      <nav className="fixed inset-x-0 bottom-0 mx-auto flex max-w-xl border-t border-line bg-white pb-[env(safe-area-inset-bottom)]">
+      <nav className="fixed inset-x-0 bottom-0 z-20 mx-auto flex max-w-xl border-t border-line bg-white pb-[env(safe-area-inset-bottom)]">
         {tabs.map(({ id, icon: Icon, label }) => (
           <button
             key={id}
@@ -204,8 +205,18 @@ function Portal() {
   );
 }
 
-function Home({ visit, latest, onReport, onMap }: { visit: PatientVisit; latest?: AlertTimeline; onReport: () => void; onMap: () => void }) {
+/** The call as the server records it: happening now, done earlier, or none. */
+function CallState({ visit, journey }: { visit: PatientVisit; journey?: JourneyStage[] }) {
   const { tr, time } = useI18n();
+  if (visit.status === 'completed') return null;
+  const calledAt = journey?.find((stage) => stage.status === 'called' && stage.state === 'completed')?.at;
+  const text = visit.status === 'called' && visit.assignedRoom ? tr(p.callNow, { room: visit.assignedRoom }) : calledAt ? tr(p.callDone, { time: time(calledAt) }) : tr(p.callNone);
+  return <p className="flex items-center gap-2 font-medium"><Megaphone aria-hidden size={20} className="shrink-0 rtl:-scale-x-100" /> {text}</p>;
+}
+
+function Home({ visit, journey, latest, onReport, onMap }: { visit: PatientVisit; journey?: JourneyStage[]; latest?: AlertTimeline; onReport: () => void; onMap: () => void }) {
+  const { tr } = useI18n();
+  const { settings } = useDisplaySettings();
   const guide = statusGuide[visit.status];
   const Icon = statusIcons[visit.status];
   const called = visit.status === 'called';
@@ -215,47 +226,33 @@ function Home({ visit, latest, onReport, onMap }: { visit: PatientVisit; latest?
   return (
     <>
       <section aria-live="polite" className={called ? 'overflow-hidden rounded-2xl bg-teal-deep text-white' : 'card overflow-hidden'}>
-        <div className="flex items-start gap-4 p-5">
-          <Icon aria-hidden size={40} className={`mt-1 shrink-0 ${called ? '' : 'text-teal-deep'}`} />
+        {journey && <div className="border-b border-line bg-white px-2 py-3 text-navy"><JourneySteps stages={journey} iconsOnly={settings.textSize !== 'normal'} /></div>}
+        <div className="flex items-start gap-3 px-4 py-3">
+          <Icon aria-hidden size={32} className={`mt-1 shrink-0 ${called ? '' : 'text-teal-deep'}`} />
           <div>
             <h2 className="text-2xl leading-snug font-bold">{tr(guide.title)}</h2>
-            <p className="mt-1 text-lg">{tr(guide.next)}</p>
+            <p>{tr(guide.next)}</p>
           </div>
         </div>
         {!done && visit.status !== 'additional_tests' && (
-          <div className={`flex items-center gap-4 border-t px-5 py-4 ${called ? 'border-white/25' : 'border-line bg-teal-wash'}`}>
-            <MapPin aria-hidden size={40} strokeWidth={1.75} className={`shrink-0 ${called ? '' : 'text-teal-deep'}`} />
+          <div className={`flex items-center gap-3 border-t px-4 py-2.5 ${called ? 'border-white/25' : 'border-line bg-teal-wash'}`}>
+            <MapPin aria-hidden size={32} strokeWidth={1.75} className={`shrink-0 ${called ? '' : 'text-teal-deep'}`} />
             <div>
               <p className={called ? 'text-white/90' : 'text-muted'}>{tr(p.yourPlace)}</p>
-              <p className={place ? 'text-2xl font-bold' : 'font-medium'}>{place ?? tr(p.noPlace)}</p>
+              <p className={place ? 'text-xl font-bold' : 'font-medium'}>{place ?? tr(p.noPlace)}</p>
             </div>
           </div>
         )}
         {called && visit.assignedRoom && (
-          <div className="px-5 pb-4"><Button variant="outline" size="lg" className="w-full whitespace-normal!" onClick={onMap}><MapIcon aria-hidden className="shrink-0" /> {tr(m.toRoom, { room: visit.assignedRoom })}</Button></div>
+          <div className="px-4 pb-2"><Button variant="outline" className="w-full whitespace-normal!" onClick={onMap}><MapIcon aria-hidden className="shrink-0" /> {tr(m.toRoom, { room: visit.assignedRoom })}</Button></div>
         )}
-        <div className={`flex flex-wrap items-center justify-between gap-3 px-5 py-3 ${called ? '' : 'border-t border-line'}`}>
+        <div className={`flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 ${called ? '' : 'border-t border-line'}`}>
+          <CallState visit={visit} journey={journey} />
           <SpeakButton text={statusSpeech(visit, tr)} clip={statusClip(visit, tr)} />
-          <p className={`text-sm ${called ? 'text-white/90' : 'text-muted'}`}>{tr(p.lastChange, { time: time(visit.updatedAt) })}</p>
         </div>
       </section>
 
-      {!done && (
-        <section className="space-y-3">
-          <button
-            type="button"
-            onClick={onReport}
-            className="flex min-h-20 w-full items-center gap-4 rounded-2xl bg-danger px-5 py-4 text-start text-white transition-colors hover:bg-[#912018]"
-          >
-            <TriangleAlert aria-hidden size={36} className="shrink-0" />
-            <span>
-              <span className="block text-2xl font-bold">{tr(p.conditionChanged)}</span>
-              <span className="block">{tr(p.conditionHint)}</span>
-            </span>
-          </button>
-          <ImmediateHelp />
-        </section>
-      )}
+      {!done && <><ReportButton onClick={onReport} /><ImmediateHelp /></>}
 
       {done && <FeedbackCard given={visit.feedbackGiven} />}
 
