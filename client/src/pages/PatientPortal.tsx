@@ -127,7 +127,7 @@ function Portal() {
     <div className="mx-auto min-h-dvh max-w-xl bg-surface pb-28">
       <header className="bg-navy text-white">
         <div className="flex items-center justify-between px-4 py-2">
-          <Brand light iconOnly={settings.textSize !== 'normal'} />
+          <Brand light />
           <div className="flex items-center">
             <button type="button" aria-label={tr(a.settings)} title={tr(a.settings)} onClick={() => setAdjusting(true)} className="grid size-11 place-items-center rounded-lg hover:bg-white/10">
               <Settings2 aria-hidden size={22} />

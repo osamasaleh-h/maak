@@ -29,7 +29,7 @@ export function Login() {
   return (
     <div className="flex min-h-dvh flex-col">
       <header className="flex items-center justify-between p-4 sm:px-8">
-        <Link to="/"><Brand /></Link>
+        <Link to="/"><Brand className="h-14" /></Link>
         <LanguageToggle />
       </header>
       <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center px-5 pb-24">

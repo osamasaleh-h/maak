@@ -9,7 +9,7 @@ const server = createApp().listen(config.PORT, '0.0.0.0', (error?: Error) => {
     process.exit(1);
   }
   const base = appBaseUrl();
-  console.log(`\nTawari Bi Wodouh is running\n  On this computer: http://localhost:${isDev ? 5173 : config.PORT}\n  Phones and QR codes: ${base}`);
+  console.log(`\nMa'ak is running\n  On this computer: http://localhost:${isDev ? 5173 : config.PORT}\n  Phones and QR codes: ${base}`);
   if (/localhost|127\.0\.0\.1/.test(base)) console.warn('  WARNING: phones cannot open this QR address. Connect to a network or set APP_BASE_URL.');
   if (!isDev && !existsSync('dist/client')) console.warn('  WARNING: the website is not built yet. Run "npm run build" first.');
 });

@@ -3,7 +3,7 @@ import type { ErrorCode } from '../../../shared/types.ts';
 import type { Text } from './i18n.tsx';
 
 export const common = {
-  brand: { ar: 'طوارئ بوضوح', en: 'Tawari Bi Wodouh' },
+  brand: { ar: 'معك', en: "Ma'ak" },
   tagline: { ar: 'لأن كل مريض يستحق أن يعرف ما يحدث.', en: 'Clarity. Communication. Care for Everyone.' },
   hospital: HOSPITAL_NAME,
   demoNotice: { ar: 'نموذج تجريبي ببيانات خيالية', en: 'Demonstration prototype with fictional data' },

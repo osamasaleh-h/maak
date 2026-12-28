@@ -1,4 +1,6 @@
-# طوارئ بوضوح · Tawari Bi Wodouh
+# معك · Ma'ak
+
+Formerly called طوارئ بوضوح (Tawari Bi Wodouh). The folder, database and package keep that older name internally.
 
 A smart emergency department communication platform by team 3asfourrr, built for ASUnite 2026.
 

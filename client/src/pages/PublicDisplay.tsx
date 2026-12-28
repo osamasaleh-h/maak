@@ -82,7 +82,7 @@ export function PublicDisplay() {
   return (
     <div className="flex min-h-dvh flex-col bg-navy text-white">
       <header className="flex flex-wrap items-center gap-x-6 gap-y-2 px-[2.5vw] py-4">
-        <Brand light />
+        <Brand light className="h-14" />
         <p className="text-white/80">{tr(common.hospital)}</p>
         <div className="ms-auto flex flex-wrap items-center gap-2">
           {enabled ? (

@@ -26,14 +26,10 @@ export function Button({ variant = 'primary', size = 'md', className = '', type 
   );
 }
 
-export function Brand({ light = false, iconOnly = false }: { light?: boolean; iconOnly?: boolean }) {
+/** `light` is the white version, for navy backgrounds. */
+export function Brand({ light = false, className = 'h-10' }: { light?: boolean; className?: string }) {
   const { tr } = useI18n();
-  return (
-    <span className="flex items-center gap-2.5">
-      <img src="/icon.svg" alt={iconOnly ? tr(common.brand) : ''} className="size-8" />
-      {!iconOnly && <span className={`text-lg font-bold whitespace-nowrap ${light ? 'text-white' : 'text-navy'}`}>{tr(common.brand)}</span>}
-    </span>
-  );
+  return <img src={light ? '/logo-light.svg' : '/logo.svg'} alt={tr(common.brand)} width={1188} height={632} className={`w-auto max-w-none shrink-0 ${className}`} />;
 }
 
 export function LanguageToggle({ light = false }: { light?: boolean }) {

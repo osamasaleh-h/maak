@@ -1,6 +1,6 @@
-# Tawari Bi Wodouh
+# معك (Ma'ak)
 
-Emergency department communication platform: patients follow their visit on a phone, staff manage visits and reports. Hackathon prototype (ASUnite 2026), fictional data only. Setup and commands are in README.md.
+Emergency department communication platform: patients follow their visit on a phone, staff manage visits and reports. Hackathon prototype (ASUnite 2026), fictional data only. The folder, database, cookies and headers keep the earlier name `tawari`. Setup and commands are in README.md.
 
 ## Safety rules (never break these)
 
@@ -59,6 +59,8 @@ Changing requests need the `x-tawari-request` header and a matching Origin. `ser
 - New patient features need a version in `SimpleHome`, and the immediate-help reminder stays visible in both screens.
 
 ## Design
+
+Logo files are `public/logo.svg` (light backgrounds), `logo-light.svg` (navy) and `icon.svg` (browser tab). Use `<Brand>` and do not recolour them.
 
 Tokens are in `client/src/styles/index.css`. Navy `#102A43`, teal `#0D9488` (use `teal-deep` for text and buttons, for contrast), blue `#2563EB`. Red means alerts, amber pending, green done, always with an icon or text too. IBM Plex Sans Arabic for both languages. Touch targets are at least 44px on patient pages. No gradients or decorative badges.
 

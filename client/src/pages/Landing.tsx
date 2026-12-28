@@ -9,11 +9,11 @@ export function Landing() {
   const { tr } = useI18n();
   return (
     <div className="flex min-h-dvh flex-col bg-navy text-white">
-      <header className="flex items-center justify-between p-4 sm:px-8">
-        <Brand light />
+      <header className="flex items-center justify-end p-4 sm:px-8">
         <LanguageToggle light />
       </header>
       <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center gap-6 px-6 py-12">
+        <Brand light className="h-32 self-start sm:h-40" />
         <h1 className="text-4xl leading-tight font-bold sm:text-5xl sm:leading-tight">{tr(common.tagline)}</h1>
         <p className="max-w-xl text-lg text-white/85">{tr(staffText.intro)}</p>
         <p className="max-w-xl text-lg text-white/85">{tr(staffText.patientHint)}</p>
