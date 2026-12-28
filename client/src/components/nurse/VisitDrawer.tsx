@@ -10,7 +10,7 @@ import { useI18n } from '../../translations/i18n.tsx';
 import { historyText, nurseText as n } from '../../translations/nurse.ts';
 import { AlertStatusPill, VisitStatusLabel } from '../common/StatusPill.tsx';
 import { Button, Dialog, Loading } from '../common/ui.tsx';
-import { ReportAction } from './AlertsPanel.tsx';
+import { ReportAction, UnacknowledgedLabel } from './AlertsPanel.tsx';
 import { AreaSelect, PrioritySelect } from './dialogs.tsx';
 
 const Section = ({ title, children }: { title: string; children: ReactNode }) => (
@@ -80,6 +80,7 @@ export function VisitDrawer({ visitId, alerts, onClose, onCall, onAccess }: Prop
               <li key={report.id} className="flex flex-wrap items-center gap-3">
                 <AlertStatusPill status={report.status} />
                 <span className="text-sm text-muted">{time(report.submittedAt)}</span>
+                <UnacknowledgedLabel report={report} />
                 <span className="ms-auto"><ReportAction report={report} /></span>
               </li>
             ))}

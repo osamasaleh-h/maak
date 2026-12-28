@@ -1,5 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { UNACKNOWLEDGED_WARNING_SECONDS } from '../shared/constants.ts';
+import { isUnacknowledgedTooLong, secondsUnacknowledged } from '../shared/rules.ts';
 import { alerts } from '../shared/schema.ts';
 import type { StaffAlert, StaffVisit, VisitAccess } from '../shared/types.ts';
 import { db } from '../server/database/db.ts';
@@ -97,5 +99,37 @@ describe('condition change reports', () => {
   it('rejects malformed requests', async () => {
     await patient.post('/api/patient/alerts').send({ clientRequestId: 'x' }).expect(400);
     await patient.post('/api/patient/alerts').set('Content-Type', 'application/json').send('{bad').expect(400);
+  });
+});
+
+describe('reports nobody has acknowledged', () => {
+  const now = new Date('2026-01-01T12:00:00Z');
+  const tooLong = (seconds: number, status: 'submitted' | 'acknowledged' = 'submitted') =>
+    isUnacknowledgedTooLong({ unacknowledgedSeconds: secondsUnacknowledged({ status, submittedAt: new Date(now.getTime() - seconds * 1000) }, now) });
+
+  it('is flagged from exactly 120 seconds, and never after acknowledgment', () => {
+    expect(UNACKNOWLEDGED_WARNING_SECONDS).toBe(120);
+    expect([0, 119, 120, 5000].map((s) => tooLong(s))).toEqual([false, false, true, true]);
+    expect(tooLong(5000, 'acknowledged')).toBe(false);
+  });
+
+  it('gives patient and nurse the server-measured time, and clears it once acknowledged', async () => {
+    const { id } = (await report().expect(201)).body.data;
+    const views = async () => [
+      (await patient.get('/api/patient/alerts').expect(200)).body.data[0],
+      (await nurse.get('/api/nurse/alerts').expect(200)).body.data[0],
+    ];
+    for (const view of await views()) expect(isUnacknowledgedTooLong(view)).toBe(false);
+
+    await ageReports();
+    for (const view of await views()) {
+      expect(view.unacknowledgedSeconds).toBeGreaterThanOrEqual(300);
+      expect(view.unacknowledgedSeconds).toBeLessThan(310);
+    }
+    const visit = (await nurse.get(`/api/nurse/visits/${created.visit.id}`)).body.data;
+    expect(visit).toMatchObject({ priority: 4, status: 'waiting' });
+
+    await step(id, 'acknowledge').expect(200);
+    for (const view of await views()) expect(view.unacknowledgedSeconds).toBeNull();
   });
 });

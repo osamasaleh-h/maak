@@ -40,6 +40,8 @@ export const FEEDBACK_CATEGORIES = ['communication', 'clarity', 'accessibility',
 export const POLL_INTERVAL_MS = 3_000;
 /** Identical taps this close together are treated as accidental; later reports are always accepted. */
 export const REPORT_COOLDOWN_SECONDS = 20;
+/** A report still "submitted" after this long is flagged to staff, and the patient is told to go to someone. */
+export const UNACKNOWLEDGED_WARNING_SECONDS = 120;
 export const PATIENT_TOKEN_HOURS = 24;
 export const STAFF_SESSION_HOURS = 12;
 /** Custom header that cross-site forms cannot send. */

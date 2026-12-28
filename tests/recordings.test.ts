@@ -28,6 +28,7 @@ export function scripts(lang: Lang): Record<string, string> {
   all['report-failed'] = `${tr(p.failedTitle)}. ${tr(p.failedBody)}`;
   all['report-acknowledged'] = message(messages.reportAcknowledged());
   all['report-reviewed'] = message(messages.reportReviewed());
+  all['report-unconfirmed'] = `${tr(p.unconfirmedTitle)}. ${tr(p.unconfirmedBody)}`;
   all.help = tr(a11yText.helpCard);
   return all;
 }

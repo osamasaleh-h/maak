@@ -130,6 +130,28 @@ export async function speak(parts: Utterance | Utterance[]): Promise<SpeechOutco
   return worst;
 }
 
+/** Runs the action now, or after the current message ends, so important messages do not cut each other off. */
+export function whenQuiet(action: () => void): () => void {
+  if (!speaking) {
+    action();
+    return () => {};
+  }
+  let waiting = true;
+  const cancel = () => {
+    waiting = false;
+    unsubscribe();
+  };
+  const unsubscribe = subscribeSpeaking(() => {
+    // One message replacing another is briefly "quiet", so check again after a moment.
+    setTimeout(() => {
+      if (speaking || !waiting) return;
+      cancel();
+      action();
+    }, 300);
+  });
+  return cancel;
+}
+
 let context: AudioContext | null = null;
 /** Two soft notes before an announcement. Also marks a call when no voice is available. */
 export async function chime(): Promise<void> {

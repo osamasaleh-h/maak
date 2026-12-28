@@ -6,6 +6,7 @@ Emergency department communication platform: patients follow their visit on a ph
 
 - No diagnosis, treatment advice, symptom scoring, severity rating or automatic triage. AI never judges a report.
 - A condition report never changes priority or stage. Only staff do.
+- A report unacknowledged for `UNACKNOWLEDGED_WARNING_SECONDS` is flagged by elapsed server time only (`shared/rules.ts`). Never word it as severity.
 - `reviewed` is set only by a signed-in staff member.
 - Never suggest that waiting is safe, that a report equals an assessment, or that a call time is known.
 - Show success only after the server confirms it. Mark old data as old.

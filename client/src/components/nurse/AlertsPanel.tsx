@@ -1,5 +1,6 @@
-import { BellRing } from 'lucide-react';
+import { BellRing, TimerReset } from 'lucide-react';
 import type { AlertStatus } from '../../../../shared/constants.ts';
+import { isUnacknowledgedTooLong } from '../../../../shared/rules.ts';
 import type { AlertTimeline, StaffAlert } from '../../../../shared/types.ts';
 import { useAction } from '../../hooks/useAction.ts';
 import { useNow } from '../../hooks/usePoll.ts';
@@ -15,6 +16,16 @@ const nextStep: Partial<Record<AlertStatus, { path: string; label: Text }>> = {
   acknowledged: { path: 'review', label: n.startReview },
   under_review: { path: 'resolve', label: n.markReviewed },
 };
+
+export function UnacknowledgedLabel({ report }: { report: Pick<AlertTimeline, 'unacknowledgedSeconds'> }) {
+  const { tr } = useI18n();
+  if (!isUnacknowledgedTooLong(report)) return null;
+  return (
+    <p className="inline-flex items-center gap-1.5 rounded-md bg-danger px-2.5 py-1 text-sm font-bold text-white">
+      <TimerReset aria-hidden size={16} /> {tr(n.unacknowledgedFor, { n: Math.floor(report.unacknowledgedSeconds! / 60) })}
+    </p>
+  );
+}
 
 export function ReportAction({ report }: { report: Pick<AlertTimeline, 'id' | 'status'> }) {
   const { tr } = useI18n();
@@ -50,6 +61,7 @@ function AlertCard({ alert, onOpen }: { alert: StaffAlert; onOpen: (visitId: num
         {time(alert.submittedAt)} · {tr(n.ago, { time: duration(now - Date.parse(alert.submittedAt)) })}
         {place && ` · ${place}`}
       </p>
+      <div className="mt-2 empty:hidden"><UnacknowledgedLabel report={alert} /></div>
       {alert.acknowledgedAt && (
         <p className="text-sm text-muted">{tr(n.acknowledge)}: {time(alert.acknowledgedAt)} {alert.acknowledgedBy && tr(n.by, { name: alert.acknowledgedBy })}</p>
       )}

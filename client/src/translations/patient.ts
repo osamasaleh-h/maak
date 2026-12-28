@@ -34,6 +34,8 @@ export const patientText = {
   failedBody: { ar: 'توجّه إلى أقرب موظف الآن، أو حاول الإرسال مرة أخرى.', en: 'Speak to the nearest staff member now, or try sending again.' },
   alreadyTitle: { ar: 'بلاغك السابق وصل بالفعل', en: 'Your previous report was already received' },
   understood: { ar: 'حسنًا', en: 'OK' },
+  unconfirmedTitle: { ar: 'لم يؤكد الطاقم استلام بلاغك بعد', en: 'Staff have not confirmed your report yet' },
+  unconfirmedBody: { ar: 'توجّه إلى أقرب موظف الآن.', en: 'Go to the nearest staff member now.' },
   latestReport: { ar: 'آخر بلاغ أرسلته', en: 'Your latest report' },
   reports: { ar: 'بلاغاتي', en: 'My reports' },
   reportNote: { ar: 'البلاغ ليس تقييمًا طبيًا.', en: 'A report is not a medical assessment.' },

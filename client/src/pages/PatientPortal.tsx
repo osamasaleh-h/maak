@@ -9,6 +9,7 @@ import { SpeakButton } from '../components/accessibility/SpeakButton.tsx';
 import { statusIcons } from '../components/common/StatusPill.tsx';
 import { Brand, Button, ConnectionBanner, Dialog, LanguageToggle, Loading, VisitNumber } from '../components/common/ui.tsx';
 import { ImmediateHelp, ReportDialog } from '../components/patient/ReportDialog.tsx';
+import { UnconfirmedReport } from '../components/patient/UnconfirmedReport.tsx';
 import { JourneyTimeline, ReportTimeline } from '../components/patient/Timelines.tsx';
 import { DisplaySettingsProvider, EASY, NORMAL, useDisplaySettings } from '../hooks/useDisplaySettings.tsx';
 import { usePoll } from '../hooks/usePoll.ts';
@@ -148,6 +149,7 @@ function Portal() {
       <ConnectionBanner queries={[visit, ...(ready ? [journey, reports, notifications] : [])]} />
 
       <main className="space-y-4 p-4">
+        <UnconfirmedReport reports={reports.data} />
         {tab === 'home' && settings.simple ? (
           <SimpleHome visit={v} latest={reports.data?.[0]} onReport={() => setReporting(true)} onJourney={() => openTab('visit')} />
         ) : tab === 'home' ? (

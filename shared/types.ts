@@ -63,6 +63,8 @@ export type AlertTimeline = {
   acknowledgedAt: string | null;
   reviewStartedAt: string | null;
   reviewedAt: string | null;
+  /** Measured by the server, because phone clocks can be wrong. null once acknowledged. */
+  unacknowledgedSeconds: number | null;
 };
 
 export type StaffAlert = AlertTimeline & {
