@@ -1,4 +1,4 @@
-import type { AlertStatus, NotificationType, UserRole, VisitStatus } from './constants.ts';
+import type { AlertStatus, HospitalStatus, NotificationType, UserRole, VisitStatus } from './constants.ts';
 import type { FloorPlanId } from './floor-plans.ts';
 import type { Name } from './naming.ts';
 
@@ -26,6 +26,8 @@ export type ErrorCode =
   | 'PLACE_INACTIVE'
   | 'PLACE_IN_USE'
   | 'NAME_TAKEN'
+  | 'CODE_TAKEN'
+  | 'USERNAME_TAKEN'
   | 'HOSPITAL_INACTIVE'
   | 'INTERNAL';
 
@@ -158,3 +160,13 @@ export type Analytics = {
 /** Shown on the public waiting-room screen. Nothing else about a visit may be added here. */
 export type PublicCall = { id: number; publicVisitNumber: string; room: Name; calledAt: string };
 export type PublicCalls = { hospital: Name; current: PublicCall | null; recent: PublicCall[]; serverTime: string };
+
+/** For super administrators: counts only, never a visit or a report. */
+export type HospitalSummary = {
+  id: number;
+  code: string;
+  name: Name;
+  status: HospitalStatus;
+  createdAt: string;
+  totals: { visits: number; openVisits: number; staff: number; rooms: number };
+};

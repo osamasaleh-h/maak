@@ -11,6 +11,7 @@ export const STAFF_COOKIE = 'tawari_staff';
 export const PATIENT_COOKIE = 'tawari_patient';
 
 export type StaffLocals = { staff: Staff };
+export type SuperAdminLocals = { superAdminId: number };
 export type PatientLocals = { visitId: number };
 
 export function readCookie(header: string | undefined, name: string): string | undefined {
@@ -34,6 +35,15 @@ export const requireRole =
     res.locals.staff = { id: session.user.id, hospitalId: session.hospitalId };
     next();
   };
+
+/** Super administrators belong to no hospital, so they never pass requireRole and cannot reach a visit. */
+export const requireSuperAdmin: RequestHandler<any, any, any, any, SuperAdminLocals> = async (req, res, next) => {
+  const session = await findStaffSession(readCookie(req.headers.cookie, STAFF_COOKIE));
+  if (!session) throw new AppError(401, 'UNAUTHENTICATED', 'Sign in required');
+  if (session.user.role !== 'super_admin') throw new AppError(403, 'FORBIDDEN', 'Your role cannot do this');
+  res.locals.superAdminId = session.user.id;
+  next();
+};
 
 /** The visit always comes from the session, never from anything the client sends. */
 export const requirePatient: RequestHandler<any, any, any, any, PatientLocals> = async (req, res, next) => {

@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { FEEDBACK_CATEGORIES, INITIAL_STATUSES, SETTABLE_STATUSES, VISIT_STATUSES } from './constants.ts';
+import { FEEDBACK_CATEGORIES, INITIAL_STATUSES, SETTABLE_STATUSES, VISIT_STATUSES, HOSPITAL_STATUSES } from './constants.ts';
+import { FLOOR_PLAN_IDS } from './floor-plans.ts';
 
 /** Whether the place exists, is open and belongs to the hospital is checked against the database. */
 const placeId = z.number().int().positive().max(2_147_483_647);
@@ -37,6 +38,19 @@ export const updatePlaceSchema = z
   .object({ nameAr: nameAr.optional(), nameEn: nameEn.optional(), active: z.boolean().optional() })
   .refine((v) => Object.values(v).some((value) => value !== undefined), 'Nothing to change');
 export const updateContactSchema = z.object({ contactAr: plainText(5, 300), contactEn: plainText(5, 300) });
+const username = z.string().regex(/^[a-z0-9][a-z0-9._-]{2,29}$/);
+const newPassword = z.string().min(10).max(100);
+export const registerHospitalSchema = z
+  .object({
+    nameAr: plainText(3, 60),
+    nameEn: plainText(3, 60),
+    code: z.string().regex(/^[a-z0-9-]{2,20}$/),
+    floorPlan: z.enum(FLOOR_PLAN_IDS),
+    admin: z.object({ username, password: newPassword }),
+    nurse: z.object({ username, password: newPassword }),
+  })
+  .refine((v) => v.admin.username !== v.nurse.username, 'The two accounts need different usernames');
+export const hospitalStatusSchema = z.object({ status: z.enum(HOSPITAL_STATUSES) });
 export const hospitalCodeSchema = z.object({ code: z.string().toLowerCase().regex(/^[a-z0-9-]{2,20}$/) });
 
 export const patientAccessSchema = z.object({ token: z.string().regex(/^[A-Za-z0-9_-]{43}$/) });

@@ -60,7 +60,7 @@ function PlaceRow({ kind, place }: { kind: Kind; place: HospitalPlace }) {
         <p className={`font-semibold break-words ${place.active ? '' : 'text-muted'}`}>
           {tr(place.name)} {!place.active && <span className="rounded bg-surface px-2 text-sm font-medium text-muted">{tr(s.closed)}</span>}
         </p>
-        <p lang={other} dir={other === 'ar' ? 'rtl' : 'ltr'} className="text-start text-sm break-words text-muted">{place.name[other]}</p>
+        <p className="text-sm break-words text-muted"><bdi lang={other}>{place.name[other]}</bdi></p>
         {!place.mapKey && place.active && <p className="mt-1 flex items-start gap-1.5 text-sm text-amber-deep"><MapPinOff aria-hidden size={16} className="mt-0.5 shrink-0" /> {tr(s.notOnMap)}</p>}
       </div>
       <Button size="sm" variant="outline" onClick={() => setEditing(true)}><Pencil aria-hidden size={15} /> {tr(s.rename)}</Button>

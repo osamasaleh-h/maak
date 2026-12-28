@@ -5,6 +5,7 @@ import { Login } from './pages/Login.tsx';
 import { NurseDashboard } from './pages/NurseDashboard.tsx';
 import { PatientAccess, PatientPortal } from './pages/PatientPortal.tsx';
 import { PublicDisplay } from './pages/PublicDisplay.tsx';
+import { SuperAdmin } from './pages/SuperAdmin.tsx';
 import { common } from './translations/common.ts';
 import { useI18n } from './translations/i18n.tsx';
 
@@ -26,6 +27,7 @@ export function App() {
         <Route path="/login" element={<Login />} />
         <Route path="/nurse" element={<NurseDashboard />} />
         <Route path="/admin" element={<AdminDashboard />} />
+        <Route path="/super-admin" element={<SuperAdmin />} />
         <Route path="/display" element={<PublicDisplay />} />
         <Route path="/display/:code" element={<PublicDisplay />} />
         <Route path="/patient" element={<PatientPortal />} />

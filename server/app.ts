@@ -10,6 +10,7 @@ import { authRoutes } from './routes/auth.routes.ts';
 import { nurseRoutes } from './routes/nurse.routes.ts';
 import { patientRoutes } from './routes/patient.routes.ts';
 import { publicRoutes } from './routes/public.routes.ts';
+import { superAdminRoutes } from './routes/super-admin.routes.ts';
 import { notFound } from './utils/errors.ts';
 
 export function createApp() {
@@ -39,6 +40,7 @@ export function createApp() {
   api.use('/nurse', nurseRoutes());
   api.use('/patient', patientRoutes());
   api.use('/admin', adminRoutes());
+  api.use('/super-admin', superAdminRoutes());
   api.use('/public', publicRoutes());
   api.use(() => {
     throw notFound('Endpoint');
