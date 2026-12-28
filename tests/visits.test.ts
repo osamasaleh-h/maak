@@ -137,6 +137,50 @@ describe('managing visits', () => {
     }
   });
 
+  describe('no response to a call', () => {
+    const noResponse = (id: number) => nurse.post(`/api/nurse/visits/${id}/no-response`);
+
+    it('returns the patient to waiting, clears the room and records it', async () => {
+      const { visit, token } = await newVisit(nurse, { waitingArea: 'A', priority: 3 });
+      const patient = await openPortal(token);
+      await nurse.post(`/api/nurse/visits/${visit.id}/call`).send({ room: 3 }).expect(200);
+      const res = await noResponse(visit.id).expect(200);
+      expect(res.body.data).toMatchObject({
+        status: 'waiting', assignedRoom: null, calledAt: null, completedAt: null, waitingArea: 'A', priority: 3, waitingStartedAt: visit.waitingStartedAt,
+      });
+
+      expect((await patient.get('/api/patient/visit')).body.data).toMatchObject({ status: 'waiting', assignedRoom: null, waitingArea: 'A' });
+      expect(await journey(patient)).toMatchObject({ waiting: 'current', called: 'upcoming', completed: 'upcoming' });
+      const history = (await nurse.get(`/api/nurse/visits/${visit.id}/history`)).body.data;
+      expect(history[0]).toMatchObject({ action: 'visit.no_response', username: 'nurse', details: { room: 3 } });
+      expect((await client().get('/api/public/calls')).body.data.current).toBeNull();
+    });
+
+    it('lets the patient be called again, with only the new call unread', async () => {
+      const { visit, token } = await newVisit(nurse);
+      const patient = await openPortal(token);
+      await nurse.post(`/api/nurse/visits/${visit.id}/call`).send({ room: 3 }).expect(200);
+      await noResponse(visit.id).expect(200);
+      await nurse.post(`/api/nurse/visits/${visit.id}/call`).send({ room: 1 }).expect(200);
+      const unread = (await patient.get('/api/patient/notifications')).body.data.filter((n: { readAt: string | null }) => !n.readAt);
+      expect(unread.map((n: { messageEn: string }) => n.messageEn)).toEqual(['Please proceed to examination room 1.']);
+    });
+
+    it('works only while the visit is called, once, and only for nurses', async () => {
+      const { visit, token } = await newVisit(nurse);
+      expect((await noResponse(visit.id).expect(409)).body.error.code).toBe('NOT_CALLED');
+      await nurse.post(`/api/nurse/visits/${visit.id}/call`).send({ room: 2 }).expect(200);
+      const admin = await signIn('admin');
+      await admin.post(`/api/nurse/visits/${visit.id}/no-response`).expect(403);
+      await (await openPortal(token)).post(`/api/nurse/visits/${visit.id}/no-response`).expect(401);
+      const both = await Promise.all([noResponse(visit.id), noResponse(visit.id)]);
+      expect(both.map((r) => r.status).sort()).toEqual([200, 409]);
+      await nurse.post(`/api/nurse/visits/${visit.id}/complete`).expect(200);
+      expect((await noResponse(visit.id).expect(409)).body.error.code).toBe('VISIT_COMPLETED');
+      await noResponse(9999).expect(404);
+    });
+  });
+
   it('completes a visit once and locks it, while the patient can still open it', async () => {
     const { visit, token } = await newVisit(nurse);
     const patient = await openPortal(token);

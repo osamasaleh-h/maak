@@ -1,7 +1,7 @@
-import { and, desc, eq, gt, ilike, ne, sql, type SQL } from 'drizzle-orm';
+import { and, desc, eq, gt, ilike, isNull, ne, sql, type SQL } from 'drizzle-orm';
 import type { z } from 'zod';
 import { VISIT_STATUSES, type VisitStatus } from '../../shared/constants.ts';
-import { alerts, callEvents, statusUpdates, visitNumberSequence, visits } from '../../shared/schema.ts';
+import { alerts, callEvents, notifications, statusUpdates, visitNumberSequence, visits } from '../../shared/schema.ts';
 import type { JourneyStage, NurseSummary, PatientVisit, StaffVisit, VisitAccess, VisitList } from '../../shared/types.ts';
 import type { createVisitSchema, listVisitsSchema, updateLocationSchema } from '../../shared/validation.ts';
 import { db, type Tx } from '../database/db.ts';
@@ -178,6 +178,20 @@ export async function callPatient(id: number, room: number, userId: number): Pro
     await tx.insert(callEvents).values({ visitId: id, publicVisitNumber: visit.publicVisitNumber, roomNumber: room, calledBy: userId });
     await notify(tx, id, 'called', messages.called(room));
     await audit(tx, { userId, visitId: id, action: 'visit.called', entityType: 'visit', entityId: id, details: { room } });
+  });
+  return getStaffVisit(id);
+}
+
+/** The patient did not come. They go back to waiting; closing the visit stays a separate staff decision. */
+export async function recordNoResponse(id: number, userId: number): Promise<StaffVisit> {
+  await db.transaction(async (tx) => {
+    const visit = await lockActiveVisit(tx, id);
+    if (visit.currentStatus !== 'called') throw new AppError(409, 'NOT_CALLED', 'This patient is not currently called');
+    await moveTo(tx, visit, 'waiting', userId, { waitingStartedAt: visit.waitingStartedAt ?? new Date(), calledAt: null, assignedRoom: null });
+    // Otherwise the unanswered call would pop up again, with the old room, after the next call.
+    await tx.update(notifications).set({ readAt: new Date() })
+      .where(and(eq(notifications.visitId, id), eq(notifications.notificationType, 'called'), isNull(notifications.readAt)));
+    await audit(tx, { userId, visitId: id, action: 'visit.no_response', entityType: 'visit', entityId: id, details: { room: visit.assignedRoom } });
   });
   return getStaffVisit(id);
 }

@@ -31,7 +31,7 @@ TypeScript stays on version 6 and `esbuild` is overridden to one copy: newer or 
 Success is `{ data }`; failure is `{ error: { code, message } }`. Codes are in `shared/types.ts`, and the client translates them in `translations/common.ts`.
 
 - `/api/auth`: login, logout, me
-- `/api/nurse/visits`: list, create, `:id`, `:id/history`, `:id/status|priority|location` (PATCH), `:id/call|complete|regenerate-token|revoke-token` (POST)
+- `/api/nurse/visits`: list, create, `:id`, `:id/history`, `:id/status|priority|location` (PATCH), `:id/call|no-response|complete|regenerate-token|revoke-token` (POST)
 - `/api/nurse/alerts`: list, then `:id/acknowledge` → `:id/review` → `:id/resolve` (strict order)
 - `/api/patient`: `access` (swap token for cookie), `visit`, `journey`, `alerts`, `notifications`, `notifications/:id/read`
 - `/api/public/calls`: no sign-in, so visit number, room and call time only

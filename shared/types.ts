@@ -14,6 +14,7 @@ export type ErrorCode =
   | 'TOKEN_INVALID'
   | 'TOKEN_EXPIRED'
   | 'VISIT_COMPLETED'
+  | 'NOT_CALLED'
   | 'OPEN_REPORTS'
   | 'REPORT_COOLDOWN'
   | 'INVALID_TRANSITION'

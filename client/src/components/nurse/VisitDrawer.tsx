@@ -1,4 +1,4 @@
-import { Megaphone, QrCode } from 'lucide-react';
+import { Megaphone, QrCode, UserRoundX } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { EXAM_ROOMS, SETTABLE_STATUSES } from '../../../../shared/constants.ts';
 import type { HistoryEntry, StaffAlert, StaffVisit, VisitAccess } from '../../../../shared/types.ts';
@@ -53,10 +53,19 @@ export function VisitDrawer({ visitId, alerts, onClose, onCall, onAccess }: Prop
       <div className="flex flex-wrap items-center justify-between gap-3 pb-5">
         <VisitStatusLabel status={visit.status} />
         {!done && (
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Button variant="teal" onClick={() => onCall(visit)}>
               <Megaphone aria-hidden size={18} /> {tr(visit.status === 'called' ? n.callAgain : n.call)}
             </Button>
+            {visit.status === 'called' && (
+              <Button
+                variant="outline"
+                disabled={busy}
+                onClick={() => act({ run: () => api.post(`/nurse/visits/${visit.id}/no-response`), success: tr(n.noResponseDone, { visit: visit.publicVisitNumber }) })}
+              >
+                <UserRoundX aria-hidden size={18} /> {tr(n.noResponse)}
+              </Button>
+            )}
             <Button variant="outline" onClick={() => setCompleting(true)}>{tr(n.complete)}</Button>
           </div>
         )}

@@ -36,6 +36,9 @@ export function nurseRoutes() {
   router.post('/visits/:id/call', async (req, res) => {
     res.json({ data: await visits.callPatient(id(req), v.callSchema.parse(req.body).room, userId(res)) });
   });
+  router.post('/visits/:id/no-response', async (req, res) => {
+    res.json({ data: await visits.recordNoResponse(id(req), userId(res)) });
+  });
   router.post('/visits/:id/complete', async (req, res) => {
     res.json({ data: await visits.completeVisit(id(req), userId(res)) });
   });
