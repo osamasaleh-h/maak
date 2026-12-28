@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { Accessibility, Bell, House, MapPin, Megaphone, QrCode, Route as RouteIcon, Settings2, TriangleAlert, type LucideIcon } from 'lucide-react';
+import { Accessibility, Bell, House, Map as MapIcon, MapPin, Megaphone, QrCode, Route as RouteIcon, Settings2, TriangleAlert, type LucideIcon } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import type { AlertTimeline, JourneyStage, PatientNotification, PatientVisit } from '../../../shared/types.ts';
@@ -11,6 +11,7 @@ import { Brand, Button, ConnectionBanner, Dialog, LanguageToggle, Loading, Visit
 import { FeedbackCard } from '../components/patient/FeedbackCard.tsx';
 import { ImmediateHelp, ReportDialog } from '../components/patient/ReportDialog.tsx';
 import { UnconfirmedReport } from '../components/patient/UnconfirmedReport.tsx';
+import { HospitalMap } from '../components/patient/HospitalMap.tsx';
 import { JourneyTimeline, ReportTimeline } from '../components/patient/Timelines.tsx';
 import { DisplaySettingsProvider, EASY, NORMAL, useDisplaySettings } from '../hooks/useDisplaySettings.tsx';
 import { usePoll } from '../hooks/usePoll.ts';
@@ -18,7 +19,8 @@ import { useNotificationVoice, useSpeech } from '../hooks/useSpeech.ts';
 import { api, ApiError } from '../services/api.ts';
 import { a11yText as a, notificationClip, placeText, statusClip, statusSpeech } from '../translations/accessibility.ts';
 import { common, errorText } from '../translations/common.ts';
-import { useI18n } from '../translations/i18n.tsx';
+import { useI18n, type Text } from '../translations/i18n.tsx';
+import { mapText as m } from '../translations/map.ts';
 import { patientText as p, statusGuide } from '../translations/patient.ts';
 
 function Notice({ icon: Icon, title, body, children }: { icon: LucideIcon; title: string; body: string; children?: ReactNode }) {
@@ -70,10 +72,11 @@ export function PatientAccess() {
   );
 }
 
-type Tab = 'home' | 'visit';
-const tabs: { id: Tab; icon: LucideIcon; label: keyof typeof p }[] = [
-  { id: 'home', icon: House, label: 'home' },
-  { id: 'visit', icon: RouteIcon, label: 'myVisit' },
+type Tab = 'home' | 'visit' | 'map';
+const tabs: { id: Tab; icon: LucideIcon; label: Text }[] = [
+  { id: 'home', icon: House, label: p.home },
+  { id: 'visit', icon: RouteIcon, label: p.myVisit },
+  { id: 'map', icon: MapIcon, label: m.tab },
 ];
 
 export function PatientPortal() {
@@ -152,9 +155,14 @@ function Portal() {
       <main className="space-y-4 p-4">
         <UnconfirmedReport reports={reports.data} />
         {tab === 'home' && settings.simple ? (
-          <SimpleHome visit={v} latest={reports.data?.[0]} onReport={() => setReporting(true)} onJourney={() => openTab('visit')} />
+          <SimpleHome visit={v} latest={reports.data?.[0]} onReport={() => setReporting(true)} onJourney={() => openTab('visit')} onMap={() => openTab('map')} />
         ) : tab === 'home' ? (
-          <Home visit={v} latest={reports.data?.[0]} onReport={() => setReporting(true)} />
+          <Home visit={v} latest={reports.data?.[0]} onReport={() => setReporting(true)} onMap={() => openTab('map')} />
+        ) : tab === 'map' ? (
+          <>
+            <HospitalMap visit={v} />
+            {v.status !== 'completed' && <ImmediateHelp />}
+          </>
         ) : (
           <MyVisit journey={journey.data} reports={reports.data} notifications={notifications.data} />
         )}
@@ -170,19 +178,19 @@ function Portal() {
             onClick={() => openTab(id)}
             className={`flex min-h-16 flex-1 flex-col items-center justify-center border-t-[3px] font-semibold ${tab === id ? 'border-teal-deep text-teal-deep' : 'border-transparent text-muted'}`}
           >
-            <Icon aria-hidden size={24} /> {tr(p[label])}
+            <Icon aria-hidden size={24} /> {tr(label)}
           </button>
         ))}
       </nav>
 
       {adjusting && <SettingsDialog onClose={() => setAdjusting(false)} />}
       {reporting && <ReportDialog onClose={() => setReporting(false)} />}
-      {call && <CallDialog key={call.id} call={call} room={v.assignedRoom} />}
+      {call && <CallDialog key={call.id} call={call} room={v.assignedRoom} onMap={() => openTab('map')} />}
     </div>
   );
 }
 
-function Home({ visit, latest, onReport }: { visit: PatientVisit; latest?: AlertTimeline; onReport: () => void }) {
+function Home({ visit, latest, onReport, onMap }: { visit: PatientVisit; latest?: AlertTimeline; onReport: () => void; onMap: () => void }) {
   const { tr, time } = useI18n();
   const guide = statusGuide[visit.status];
   const Icon = statusIcons[visit.status];
@@ -208,6 +216,9 @@ function Home({ visit, latest, onReport }: { visit: PatientVisit; latest?: Alert
               <p className={place ? 'text-2xl font-bold' : 'font-medium'}>{place ?? tr(p.noPlace)}</p>
             </div>
           </div>
+        )}
+        {called && visit.assignedRoom && (
+          <div className="px-5 pb-4"><Button variant="outline" size="lg" className="w-full whitespace-normal!" onClick={onMap}><MapIcon aria-hidden className="shrink-0" /> {tr(m.toRoom, { room: visit.assignedRoom })}</Button></div>
         )}
         <div className={`flex flex-wrap items-center justify-between gap-3 px-5 py-3 ${called ? '' : 'border-t border-line'}`}>
           <SpeakButton text={statusSpeech(visit, tr)} clip={statusClip(visit, tr)} />
@@ -290,7 +301,7 @@ function MyVisit({ journey, reports, notifications }: { journey?: JourneyStage[]
   );
 }
 
-function CallDialog({ call, room }: { call: PatientNotification; room: number | null }) {
+function CallDialog({ call, room, onMap }: { call: PatientNotification; room: number | null; onMap: () => void }) {
   const { tr, lang } = useI18n();
   const client = useQueryClient();
   const [closed, setClosed] = useState(false);
@@ -311,7 +322,12 @@ function CallDialog({ call, room }: { call: PatientNotification; room: number | 
         <p className="text-2xl font-bold">{message}</p>
         <SpeakButton text={message} clip={notificationClip('called', message)} />
       </div>
-      <Button size="lg" variant="teal" className="mt-5 w-full" onClick={close}>{tr(p.onMyWay)}</Button>
+      {room && (
+        <Button size="lg" variant="teal" className="mt-5 w-full whitespace-normal!" onClick={() => { close(); onMap(); }}>
+          <MapIcon aria-hidden className="shrink-0" /> {tr(m.toRoom, { room })}
+        </Button>
+      )}
+      <Button size="lg" variant="outline" className="mt-3 w-full" onClick={close}>{tr(p.onMyWay)}</Button>
     </Dialog>
   );
 }

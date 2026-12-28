@@ -8,6 +8,8 @@ Emergency department communication platform: patients follow their visit on a ph
 - A condition report never changes priority or stage. Only staff do.
 - A report unacknowledged for `UNACKNOWLEDGED_WARNING_SECONDS` is flagged by elapsed server time only (`shared/rules.ts`). Never word it as severity.
 - `reviewed` is set only by a signed-in staff member.
+- The map never implies that it knows where the patient is.
+- Analytics show "No data" instead of 0 for an average without records, and stay labelled as synthetic.
 - Never suggest that waiting is safe, that a report equals an assessment, or that a call time is known.
 - Show success only after the server confirms it. Mark old data as old.
 - Priority, reports and staff names never reach the patient portal or public display. `getPatientVisit` lists allowed fields by hand; do the same for every public endpoint.
@@ -38,6 +40,8 @@ Success is `{ data }`; failure is `{ error: { code, message } }`. Codes are in `
 - `/api/admin`: `analytics` (totals only, defined in README.md), `demo-reset`
 
 Changing requests need the `x-tawari-request` header and a matching Origin. `services/api.ts` handles this.
+
+The hospital map has no endpoint. Places, corridors, shortest path and directions are in `shared/hospital.ts`, so routes also work while the connection is down. The `hospital_locations`, `hospital_edges` and `faq` tables are still unused.
 
 ## Conventions
 
@@ -80,4 +84,4 @@ One branch per module, and one translation file per module to avoid conflicts.
 
 ## Status
 
-Phases 1 and 2 done. Next is Phase 3: analytics, feedback, map, assistant, landing page. The tables for these already exist.
+Phases 1 and 2 done. Phase 3: feedback, analytics and map done. The assistant (local FAQ, no AI) and landing page wait for the team's approval.

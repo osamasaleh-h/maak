@@ -6,7 +6,7 @@ A smart emergency department communication platform by team 3asfourrr, built for
 
 > **Demonstration prototype.** Use fictional data only. It is not a medical device, it does not triage or diagnose, and it is not ready for production.
 
-## What works today (Phases 1 and 2)
+## What works today
 
 - Staff sign-in with separate nurse and administrator roles
 - Creating fictional visits with a public number (`ER-107`) and a private QR code
@@ -17,9 +17,11 @@ A smart emergency department communication platform by team 3asfourrr, built for
 - Waiting-room display (`/display`) with bilingual audio announcements
 - Support for patients without phones: staff are told who has not opened the portal, and can call aloud from their device
 - Arabic (default, right to left) and English
-- Demo reset for administrators
+- Patient rating after a completed visit: 1 to 5, optional topic, no written comments
+- Hospital map with written and spoken directions between 12 fictional places. It does not track anyone's location
+- Management analytics and demo reset for administrators
 
-**Not built yet:** analytics, hospital map, assistant, feedback, and the full landing page.
+**Not built yet:** the assistant and the full landing page.
 
 ## Set up
 
@@ -120,7 +122,10 @@ Resetting the demo adds 60 fictional completed visits from the past week (ER-041
 7. On the dashboard, acknowledge the report. The phone shows it within about 3 seconds.
 8. Start the review, then mark it reviewed.
 9. Call the patient to room 3. The phone and the display both show and announce it.
-10. Complete the visit.
+10. On the phone, press **الطريق إلى غرفة الفحص 3** and listen to the directions.
+11. Complete the visit.
+12. On the phone, send a rating.
+13. Sign in as administrator. The totals include the new visit, report and rating.
 
 ## Known limitations
 
@@ -129,4 +134,5 @@ Resetting the demo adds 60 fictional completed visits from the past week (ER-041
 - Voice needs the page open and the screen on. Phones on silent may stay silent.
 - One browser can follow one visit at a time.
 - The local demo uses plain HTTP. Any real deployment needs HTTPS and `COOKIE_SECURE=true`.
+- The map shows a fictional building and starts from the area staff assigned. The patient can change it.
 - Rate limits are kept in memory, so they reset when the server restarts.
