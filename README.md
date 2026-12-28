@@ -21,7 +21,10 @@ A smart emergency department communication platform by team 3asfourrr, built for
 - Hospital map with written and spoken directions between 12 fictional places. It does not track anyone's location
 - Connection status for patients: connected, reconnecting or offline, with the last successful update and a retry button
 - Administrative assistant with fixed Arabic and English answers. It is not AI, runs on the phone, and sends medical questions to staff
-- Management analytics and demo reset for administrators
+- Management analytics and demo reset for administrators, each for their own hospital only
+- Several hospitals in one system, fully separate: Al Hayat and Al Noor, both fictional, each with its own staff, visits, rooms, map, display and analytics
+- Hospital settings: rename, add and close rooms and waiting areas, and edit the staff contact text
+- Super administrator page: register a hospital and change its status, with totals only
 
 **Not built yet:** the full landing page.
 
@@ -37,9 +40,49 @@ npm run db:migrate
 npm run db:seed
 ```
 
-`npm run setup` creates `.env` with random passwords. **The demo usernames and passwords are at the bottom of `.env`.**
+`npm run setup` creates `.env` with random passwords, or adds only the missing variables to an existing one. **The demo usernames and passwords are at the bottom of `.env`.**
 
-**Without Docker:** install PostgreSQL, create a database, put its address in `DATABASE_URL`, and skip `db:up`. Tests also need `TEST_DATABASE_URL`, with a user allowed to create databases.
+**Without Docker:** install PostgreSQL, create a database, put its address in `MULTI_DATABASE_URL`, and skip `db:up`. Tests also need `MULTI_TEST_DATABASE_URL`, with a user allowed to create databases.
+
+## Two versions, two databases
+
+| Version | Git | Database variable | Database |
+|---|---|---|---|
+| One hospital, tested earlier | tag `stable-demo` | `DATABASE_URL` | `tawari` |
+| Several hospitals | branch `feature/multi-hospital` | `MULTI_DATABASE_URL` | `tawari_multi` |
+
+Each version reads only its own variable, so **`.env` never changes when you switch**. The multi-hospital version refuses to start if both variables name the same database. Never run `db:migrate` from this branch with `MULTI_DATABASE_URL` pointing at `tawari`.
+
+Stop the app (Ctrl+C) and commit your work first. Then, to go to the stable version:
+
+```powershell
+git switch --detach stable-demo
+npm run build
+npm run start
+```
+
+To come back:
+
+```powershell
+git switch feature/multi-hospital
+npm run build
+npm run start
+```
+
+Visits, sign-ins and QR codes belong to one database and do not appear in the other version. Sign in again after switching.
+
+An existing `tawari_multi` made from an older backup gets the second hospital and the super administrator from `npm run db:add-hospitals`. It erases nothing and can be repeated.
+
+## Hospitals
+
+- Every request takes its hospital from the staff account or the patient's visit, never from the address or the request. A record of another hospital answers "not found".
+- **Rename a room:** everyone sees the new name within about 3 seconds, also for a call in progress. Messages already sent and the visit history keep the old name.
+- **Add a room:** it works for calling at once. It has no place on the drawn map, so patients are told to ask staff for the way.
+- **Close a room or area:** refused while an open visit uses it.
+- **Recordings:** a recording plays only when its words match the screen. Renamed rooms use the device voice.
+- **Hospital status:** an inactive hospital cannot register new visits. Everything already open continues.
+- **Demo reset:** affects only the administrator's own hospital, restores its original names, and closes added rooms.
+- **New hospital:** at `/super-admin`. It gets default rooms, one administrator and one nurse. There is no page to change those passwords later, so save them. There is also no page to delete a hospital.
 
 ## Run
 
@@ -59,8 +102,9 @@ npm run dev
 | Page | Address |
 |---|---|
 | Nurse dashboard | `/nurse` |
-| Waiting-room display | `/display` |
-| Administration | `/admin` |
+| Waiting-room display | `/display` (Al Hayat), `/display/noor`, `/display/<code>` |
+| Administration and hospital settings | `/admin` |
+| Super administrator | `/super-admin` |
 | Patient portal | open by scanning a QR code |
 
 ## Using phones
@@ -92,7 +136,7 @@ Voices come from each device. On Windows, add Arabic under Settings > Time & lan
 
 ## Management analytics
 
-`/admin` shows totals for **every visit in the database**, from the first registration until now. There is no date filter. The server calculates everything, and the page refreshes every 3 seconds. All of it is synthetic demonstration data and proves nothing about real hospitals.
+`/admin` shows totals for **every visit of the administrator's hospital**, from the first registration until now. There is no date filter. The server calculates everything, and the page refreshes every 3 seconds. All of it is synthetic demonstration data and proves nothing about real hospitals.
 
 | Number | How it is calculated |
 |---|---|
@@ -107,7 +151,7 @@ Voices come from each device. On Windows, add Arabic under Settings > Time & lan
 
 An average with nothing to measure shows "No data", not 0.
 
-Resetting the demo adds 60 fictional completed visits from the past week (ER-041 to ER-100) and ratings for some of them. They appear in the nurse table only under "all" or "completed", and never on the public display.
+Resetting the demo adds fictional completed visits from the past week (60 for Al Hayat, ER-041 to ER-100; 35 for other hospitals) and ratings for some of them. They appear in the nurse table only under "all" or "completed", and never on the public display.
 
 ## Commands
 
@@ -116,7 +160,8 @@ Resetting the demo adds 60 fictional completed visits from the past week (ER-041
 | `npm run test` | API tests against separate test databases |
 | `npm run typecheck` | TypeScript checks |
 | `npm run db:generate` | Creates a migration after editing `shared/schema.ts` |
-| `npm run db:seed` | **Erases all visits** and restores the fictional data and staff accounts |
+| `npm run db:seed` | **Erases the visits of every hospital** and restores the fictional data and staff accounts |
+| `npm run db:add-hospitals` | Adds the second hospital and super administrator if missing. Erases nothing |
 | `npm run db:down` | Stops the database and keeps its data |
 
 ## Demo checklist
@@ -145,5 +190,5 @@ Resetting the demo adds 60 fictional completed visits from the past week (ER-041
 - Voice needs the page open and the screen on. Phones on silent may stay silent.
 - One browser can follow one visit at a time.
 - The local demo uses plain HTTP. Any real deployment needs HTTPS and `COOKIE_SECURE=true`.
-- The map shows a fictional building and starts from the area staff assigned. The patient can change it.
+- The map drawings are fixed in the code. The map shows a fictional building and starts from the area staff assigned. The patient can change it.
 - Rate limits are kept in memory, so they reset when the server restarts.

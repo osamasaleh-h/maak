@@ -14,6 +14,8 @@ Emergency department communication platform: patients follow their visit on a ph
 - Show success only after the server confirms it. Mark old data as old.
 - Priority, reports and staff names never reach the patient portal or public display. `getPatientVisit` lists allowed fields by hand; do the same for every public endpoint.
 - Every flow must also work for patients without a phone.
+- Hospitals never see each other. Take the hospital from `res.locals.staff` or the patient's visit, never from client input; filter every query by it; answer 404 for a foreign record. A new private endpoint must be added to `tests/isolation.test.ts`, which fails when one is missing.
+- This branch uses only `MULTI_DATABASE_URL`. Never open or migrate `DATABASE_URL`; it belongs to the `stable-demo` tag.
 - No real patient data and no names, IDs or medical details, including in feedback.
 
 ## Stack
@@ -33,21 +35,26 @@ TypeScript stays on version 6 and `esbuild` is overridden to one copy: newer or 
 Success is `{ data }`; failure is `{ error: { code, message } }`. Codes are in `shared/types.ts`, and the client translates them in `translations/common.ts`.
 
 - `/api/auth`: login, logout, me
+- `/api/nurse/hospital`, `/api/patient/hospital`: name, rooms, waiting areas and contact text of the own hospital
 - `/api/nurse/visits`: list, create, `:id`, `:id/history`, `:id/status|priority|location` (PATCH), `:id/call|no-response|complete|regenerate-token|revoke-token` (POST)
 - `/api/nurse/alerts`: list, then `:id/acknowledge` → `:id/review` → `:id/resolve` (strict order)
 - `/api/patient`: `access` (swap token for cookie), `visit`, `journey`, `alerts`, `notifications`, `notifications/read` (the seen list, never an active call), `notifications/:id/read`, `feedback` (one per completed visit, no free text)
-- `/api/public/calls`: no sign-in, so visit number, room and call time only
-- `/api/admin`: `analytics` (totals only, defined in README.md), `demo-reset`
+- `/api/public/calls` (Al Hayat) and `/api/public/calls/:code`: no sign-in, so visit number, room and call time only
+- `/api/admin`: `analytics` (totals only, defined in README.md), `demo-reset`, `settings`, `settings/contact`, `settings/rooms`, `settings/waiting-areas` (POST to add, PATCH `:id` to rename, close or open)
+- `/api/super-admin/hospitals`: list with counts only, register (POST), `:id/status` (PATCH). Super administrators get 403 everywhere else
 
 Changing requests need the `x-tawari-request` header and a matching Origin. `services/api.ts` handles this.
 
-The hospital map has no endpoint. Places, corridors, shortest path and directions are in `shared/hospital.ts`, so routes also work while the connection is down. The `hospital_locations`, `hospital_edges` and `faq` tables are still unused.
+Drawings, corridors and shortest path stay in the code (`shared/floor-plans.ts`, `shared/hospital.ts`), and names come from the database, linked by `mapKey`. A room without one is not drawn. Directions are worked out on the phone, so routes also work while the connection is down. The `hospital_locations`, `hospital_edges` and `faq` tables are still unused.
 
 The administrative assistant has no endpoint either, so questions never leave the phone. `services/assistant.ts` matches typed text with word lists; `translations/assistant.ts` holds the fixed answers. It is labelled as not AI. Anything medical or unmatched goes to staff, and the medical check runs first. Never send, store or log a question, and do not add voice typing: browsers send the audio to an outside service.
 
 ## Conventions
 
 - Import with the `.ts` / `.tsx` extension.
+- Visit columns named `legacy*` in `schema.ts` are kept but never read or written.
+- Lock order is hospital, then place, then visit.
+- Room names are looked up by id. Only `call_events` and sent notifications store the name as it was.
 - Multi-table changes run in one transaction, lock the visit with `lockVisit`, and write an `audit` entry.
 - In Drizzle ``sql`...` `` subqueries, write table names out. Column references lose their prefix and can match the wrong `id`.
 - All interface text is `{ ar, en }` in `translations/`, shown with `tr()`. Never hardcode text in components.
@@ -87,4 +94,4 @@ One branch per module, and one translation file per module to avoid conflicts.
 
 ## Status
 
-Phases 1 and 2 done. Phase 3: feedback, analytics and map done. The assistant (local FAQ, no AI) and landing page wait for the team's approval.
+Phases 1 and 2 done. Phase 3: feedback, analytics and map done. The assistant (local FAQ, no AI) is done. Several hospitals, hospital settings and super administrator are on `feature/multi-hospital`. The landing page waits for the team's approval.
