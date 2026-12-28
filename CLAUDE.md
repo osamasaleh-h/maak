@@ -53,7 +53,7 @@ The administrative assistant has no endpoint either, so questions never leave th
 
 - Import with the `.ts` / `.tsx` extension.
 - Visit columns named `legacy*` in `schema.ts` are kept but never read or written.
-- Lock order is hospital, then place, then visit.
+- Lock the hospital first, and an existing visit before its room or area. Settings lock the hospital and the place, then only read visits, so nothing waits in a circle.
 - Room names are looked up by id. Only `call_events` and sent notifications store the name as it was.
 - Multi-table changes run in one transaction, lock the visit with `lockVisit`, and write an `audit` entry.
 - In Drizzle ``sql`...` `` subqueries, write table names out. Column references lose their prefix and can match the wrong `id`.
