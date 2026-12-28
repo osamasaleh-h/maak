@@ -52,7 +52,7 @@ Changing requests need the `x-tawari-request` header and a matching Origin. `ser
 
 - All speech goes through `client/src/services/speech.ts`. Use `<SpeakButton>` or `useSpeech()` in pages.
 - Every spoken message is also on screen. Never read Arabic with an English voice.
-- Essential messages have a `clip` name for optional recordings (`public/audio/README.md`).
+- Essential messages have a `clip` name for optional recordings, which play before the device voice. A recording must say exactly the text on screen; `tests/recordings.test.ts` checks the scripts in `public/audio/README.md`. When no recording matches, pass no `clip`.
 - `pendingAnnouncements` decides what the display reads. Keep it pure and tested, so polling never repeats a call.
 - `useDisplaySettings` applies text size and contrast through `data-` attributes on `<html>`, on patient pages only. Size text in `rem` and use colour tokens, or it will not respond.
 - New patient features need a version in `SimpleHome`, and the immediate-help reminder stays visible in both screens.

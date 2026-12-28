@@ -38,8 +38,8 @@ export function ReportDialog({ onClose }: { onClose: () => void }) {
   const alreadyReceived = send.isError && code === 'REPORT_COOLDOWN';
 
   const received = send.isSuccess || alreadyReceived;
-  const [spoken, clip] = received
-    ? [`${tr(alreadyReceived ? p.alreadyTitle : p.sentTitle)}. ${tr(p.sentBody)}`, 'report-sent']
+  const [spoken, clip]: [string, string?] = received
+    ? [`${tr(alreadyReceived ? p.alreadyTitle : p.sentTitle)}. ${tr(p.sentBody)}`, alreadyReceived ? undefined : 'report-sent']
     : send.isError
       ? [`${tr(p.failedTitle)}. ${tr(p.failedBody)}`, 'report-failed']
       : [`${tr(p.confirmTitle)} ${tr(p.confirmBody)}`, 'report-question'];

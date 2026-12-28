@@ -14,7 +14,7 @@ import { DisplaySettingsProvider, EASY, NORMAL, useDisplaySettings } from '../ho
 import { usePoll } from '../hooks/usePoll.ts';
 import { useNotificationVoice, useSpeech } from '../hooks/useSpeech.ts';
 import { api, ApiError } from '../services/api.ts';
-import { a11yText as a, notificationClip, placeText, statusSpeech } from '../translations/accessibility.ts';
+import { a11yText as a, notificationClip, placeText, statusClip, statusSpeech } from '../translations/accessibility.ts';
 import { common, errorText } from '../translations/common.ts';
 import { useI18n } from '../translations/i18n.tsx';
 import { patientText as p, statusGuide } from '../translations/patient.ts';
@@ -113,7 +113,7 @@ function Portal() {
   const toggleEasy = () => {
     update(settings.simple ? NORMAL : EASY);
     if (settings.simple) stop();
-    else void say(statusSpeech(v, tr));
+    else void say(statusSpeech(v, tr), statusClip(v, tr));
   };
   const openTab = (next: Tab) => {
     setTab(next);
@@ -207,7 +207,7 @@ function Home({ visit, latest, onReport }: { visit: PatientVisit; latest?: Alert
           </div>
         )}
         <div className={`flex flex-wrap items-center justify-between gap-3 px-5 py-3 ${called ? '' : 'border-t border-line'}`}>
-          <SpeakButton text={statusSpeech(visit, tr)} />
+          <SpeakButton text={statusSpeech(visit, tr)} clip={statusClip(visit, tr)} />
           <p className={`text-sm ${called ? 'text-white/90' : 'text-muted'}`}>{tr(p.lastChange, { time: time(visit.updatedAt) })}</p>
         </div>
       </section>

@@ -76,7 +76,7 @@ If a phone cannot open the page:
 2. Press **تفعيل النداء الصوتي** once. Browsers block sound until someone does. Repeat this after every page reload.
 3. Press the full-screen button and turn off the computer's sleep and screen saver.
 
-Voices come from each device. On Windows, add Arabic under Settings > Time & language > Speech. If a device has no Arabic voice, the display plays a chime only, and phones show a message asking the patient to go to staff. You can add your own recordings for phones: see `public/audio/README.md`, then run `npm run build`.
+Voices come from each device. On Windows, add Arabic under Settings > Time & language > Speech. If a device has no Arabic voice, the display plays a chime only, and phones show a message asking the patient to go to staff. Your own recordings play first on phones when they exist: see `public/audio/README.md`, then run `npm run build`.
 
 ## Commands
 

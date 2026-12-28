@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import type { AlertTimeline, PatientVisit } from '../../../../shared/types.ts';
 import { useDisplaySettings } from '../../hooks/useDisplaySettings.tsx';
 import { useSpeech } from '../../hooks/useSpeech.ts';
-import { a11yText as a, placeText, statusSpeech } from '../../translations/accessibility.ts';
+import { a11yText as a, placeText, statusClip, statusSpeech } from '../../translations/accessibility.ts';
 import { alertLabels } from '../../translations/common.ts';
 import { useI18n } from '../../translations/i18n.tsx';
 import { patientText as p, statusGuide } from '../../translations/patient.ts';
@@ -48,6 +48,7 @@ export function SimpleHome({ visit, latest, onReport, onJourney }: Props) {
 
       <SpeakButton
         text={statusSpeech(visit, tr)}
+        clip={statusClip(visit, tr)}
         label={tr(a.whatNow)}
         iconSize={56}
         className="flex min-h-28 w-full items-center gap-5 rounded-2xl border-2 border-navy bg-navy p-5 text-start text-2xl font-bold text-white"

@@ -1,6 +1,6 @@
 import type { Lang } from '../translations/i18n.tsx';
 
-/** `clip` names an optional recording in public/audio/<lang>/, used when the device has no suitable voice. */
+/** `clip` names an optional recording in public/audio/<lang>/. It plays instead of the device voice, so it must say exactly `text`. */
 export type Utterance = { text: string; lang: Lang; clip?: string };
 export type SpeechOutcome = 'done' | 'stopped' | 'no-voice' | 'unsupported' | 'failed';
 type Voice = Pick<SpeechSynthesisVoice, 'lang' | 'localService' | 'name'>;
@@ -21,8 +21,20 @@ export function toSpoken(text: string, lang: Lang): string {
   return text.replace(/ER-(\d+)/g, 'إي آر $1').replace(/\bA\b/g, 'إيه').replace(/\bB\b/g, 'بي');
 }
 
+declare const __RECORDINGS__: string[] | undefined;
+/**
+ * Known in advance so that a missing recording costs no time. Safari only allows speech that starts
+ * directly inside a tap, and waiting for a "not found" answer would lose that.
+ */
+const recordings = new Set(typeof __RECORDINGS__ === 'undefined' ? [] : __RECORDINGS__);
+/** A recording that has not started by now is skipped in favour of the device voice. */
+const CLIP_START_MS = 3_000;
+
 let run = 0;
-let clip: HTMLAudioElement | null = null;
+// One shared player: phones that allow it to play once after a tap also allow later recordings.
+let player: HTMLAudioElement | null = null;
+/** Lets go of the shared player, so late events from an old recording cannot stop the next one. */
+let releasePlayer: (() => void) | null = null;
 const listeners = new Set<() => void>();
 let speaking = false;
 function setSpeaking(value: boolean) {
@@ -35,14 +47,33 @@ export const subscribeSpeaking = (listener: () => void) => {
 };
 export const isSpeaking = () => speaking;
 
-function playClip({ lang, clip: name }: Utterance): Promise<boolean> {
-  if (!name) return Promise.resolve(false);
+/** The recording for this message, if one was present when the site was built. */
+function recordingFor({ lang, clip }: Utterance): string | null {
+  const file = `${lang}/${clip}.mp3`;
+  return clip && recordings.has(file) ? `/audio/${file}` : null;
+}
+
+function playClip(source: string): Promise<boolean> {
+  const audio = (player ??= new Audio());
   return new Promise((resolve) => {
-    clip = new Audio(`/audio/${lang}/${name}.mp3`);
-    clip.onended = () => resolve(true);
-    clip.onpause = () => resolve(true);
-    clip.onerror = () => resolve(false);
-    clip.play().catch(() => resolve(false));
+    let active = true;
+    const finish = (played: boolean) => {
+      if (!active) return;
+      active = false;
+      clearTimeout(late);
+      audio.pause();
+      resolve(played);
+    };
+    const giveUp = () => finish(false);
+    const late = setTimeout(giveUp, CLIP_START_MS);
+    releasePlayer = () => finish(true);
+    audio.onplaying = () => clearTimeout(late);
+    audio.onended = () => finish(true);
+    // Paused by the phone, for example for an incoming call. An old pause event finds the new recording playing.
+    audio.onpause = () => { if (audio.paused) finish(true); };
+    audio.onerror = giveUp;
+    audio.src = source;
+    audio.play().catch(giveUp);
   });
 }
 
@@ -76,8 +107,8 @@ function synthesize({ text, lang }: Utterance): Promise<SpeechOutcome> {
 export function stopSpeaking() {
   run++;
   synth?.cancel();
-  clip?.pause();
-  clip = null;
+  releasePlayer?.();
+  releasePlayer = null;
   if (speaking) setSpeaking(false);
 }
 
@@ -88,9 +119,10 @@ export async function speak(parts: Utterance | Utterance[]): Promise<SpeechOutco
   setSpeaking(true);
   let worst: SpeechOutcome = 'done';
   for (const part of [parts].flat()) {
-    let outcome = await synthesize(part);
+    const recording = recordingFor(part);
+    const recorded = recording !== null && (await playClip(recording));
     if (mine !== run) return 'stopped';
-    if (outcome !== 'done' && outcome !== 'stopped' && (await playClip(part))) outcome = 'done';
+    const outcome = recorded ? 'done' : await synthesize(part);
     if (mine !== run) return 'stopped';
     if (outcome !== 'done') worst = outcome;
   }

@@ -51,7 +51,18 @@ export function statusSpeech(visit: PatientVisit, tr: Tr): string {
   return [tr(guide.title), place && `${tr(patientText.yourPlace)}: ${place}`, tr(guide.next)].filter(Boolean).join('. ');
 }
 
-/** Recording used for a notification when the phone has no voice for the language. */
+/**
+ * Recording that says exactly what `statusSpeech` says, or undefined when none does.
+ * For example, "under examination" normally names a room, which no recording covers.
+ */
+export function statusClip(visit: PatientVisit, tr: Tr): string | undefined {
+  if (placeText(visit, tr) === null) return visit.status === 'called' ? undefined : `status-${visit.status.replaceAll('_', '-')}`;
+  if (visit.status === 'waiting') return `status-waiting-${visit.waitingArea}`;
+  if (visit.status === 'called' && visit.assignedRoom) return `status-called-${visit.assignedRoom}`;
+  return undefined;
+}
+
+/** Recording that says exactly what a notification says. */
 export function notificationClip(type: NotificationType, message: string): string | undefined {
   if (type === 'report_acknowledged') return 'report-acknowledged';
   if (type === 'report_reviewed') return 'report-reviewed';
