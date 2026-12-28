@@ -1,0 +1,92 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { CircleCheck, Hand, TriangleAlert } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import type { AlertTimeline } from '../../../../shared/types.ts';
+import { api, ApiError, randomUuid } from '../../services/api.ts';
+import { common, errorText } from '../../translations/common.ts';
+import { useI18n } from '../../translations/i18n.tsx';
+import { patientText as p } from '../../translations/patient.ts';
+import { useDisplaySettings } from '../../hooks/useDisplaySettings.tsx';
+import { useSpeech } from '../../hooks/useSpeech.ts';
+import { SpeakButton } from '../accessibility/SpeakButton.tsx';
+import { Button, Dialog } from '../common/ui.tsx';
+
+export function ImmediateHelp() {
+  const { tr } = useI18n();
+  return (
+    <p className="flex items-start gap-3 rounded-xl bg-danger-wash p-4 font-medium text-danger">
+      <Hand aria-hidden className="mt-0.5 shrink-0" size={22} />
+      {tr(p.immediateHelp)}
+    </p>
+  );
+}
+
+/** Success appears only after the server confirms the report was stored. */
+export function ReportDialog({ onClose }: { onClose: () => void }) {
+  const { tr } = useI18n();
+  const client = useQueryClient();
+  const { settings } = useDisplaySettings();
+  const { say, stop } = useSpeech();
+  // Kept across retries, so the server recognises the same report if the first answer was lost.
+  const [clientRequestId] = useState(randomUuid);
+  const send = useMutation({
+    mutationFn: () => api.post<AlertTimeline>('/patient/alerts', { clientRequestId }),
+    // Not awaited: a failure must show at once, not after the background refresh also times out.
+    onSettled: () => void client.invalidateQueries({ queryKey: ['patient'] }),
+  });
+  const code = send.error instanceof ApiError ? send.error.code : 'INTERNAL';
+  const alreadyReceived = send.isError && code === 'REPORT_COOLDOWN';
+
+  const received = send.isSuccess || alreadyReceived;
+  const [spoken, clip] = received
+    ? [`${tr(alreadyReceived ? p.alreadyTitle : p.sentTitle)}. ${tr(p.sentBody)}`, 'report-sent']
+    : send.isError
+      ? [`${tr(p.failedTitle)}. ${tr(p.failedBody)}`, 'report-failed']
+      : [`${tr(p.confirmTitle)} ${tr(p.confirmBody)}`, 'report-question'];
+  useEffect(() => {
+    if (settings.voice) void say(spoken, clip);
+  }, [settings.voice, say, spoken, clip]);
+  useEffect(() => stop, [stop]);
+
+  if (received) {
+    return (
+      <Dialog title={tr(p.conditionChanged)} onClose={onClose}>
+        <div role="status" className="space-y-4">
+          <CircleCheck aria-hidden size={56} className="text-green-deep" />
+          <h3 className="text-xl font-bold">{tr(alreadyReceived ? p.alreadyTitle : p.sentTitle)}</h3>
+          <p>{tr(p.sentBody)}</p>
+          <SpeakButton text={spoken} clip={clip} />
+          <ImmediateHelp />
+        </div>
+        <Button size="lg" className="mt-5 w-full" onClick={onClose}>{tr(p.understood)}</Button>
+      </Dialog>
+    );
+  }
+  return (
+    <Dialog title={tr(p.conditionChanged)} onClose={onClose}>
+      <div className="space-y-4">
+        {send.isError ? (
+          <div role="alert" className="space-y-2">
+            <TriangleAlert aria-hidden size={48} className="text-danger" />
+            <h3 className="text-xl font-bold text-danger">{tr(p.failedTitle)}</h3>
+            <p className="font-medium">{tr(p.failedBody)}</p>
+            <p className="text-sm text-muted">{tr(errorText[code])}</p>
+          </div>
+        ) : (
+          <>
+            <h3 className="text-xl font-bold">{tr(p.confirmTitle)}</h3>
+            <p>{tr(p.confirmBody)}</p>
+          </>
+        )}
+        <SpeakButton text={spoken} clip={clip} />
+        <ImmediateHelp />
+      </div>
+      <div className="mt-5 grid gap-3">
+        <Button size="lg" variant="danger" disabled={send.isPending} onClick={() => send.mutate()}>
+          {tr(send.isPending ? p.sending : send.isError ? common.retry : p.confirmYes)}
+        </Button>
+        <Button size="lg" variant="outline" disabled={send.isPending} onClick={onClose}>{tr(common.cancel)}</Button>
+      </div>
+    </Dialog>
+  );
+}

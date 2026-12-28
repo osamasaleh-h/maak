@@ -1,0 +1,312 @@
+import { useQueryClient } from '@tanstack/react-query';
+import { Accessibility, Bell, House, MapPin, Megaphone, QrCode, Route as RouteIcon, Settings2, TriangleAlert, type LucideIcon } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useNavigate, useParams } from 'react-router';
+import type { AlertTimeline, JourneyStage, PatientNotification, PatientVisit } from '../../../shared/types.ts';
+import { SettingsDialog } from '../components/accessibility/SettingsDialog.tsx';
+import { SimpleHome } from '../components/accessibility/SimpleHome.tsx';
+import { SpeakButton } from '../components/accessibility/SpeakButton.tsx';
+import { statusIcons } from '../components/common/StatusPill.tsx';
+import { Brand, Button, ConnectionBanner, Dialog, LanguageToggle, Loading, VisitNumber } from '../components/common/ui.tsx';
+import { ImmediateHelp, ReportDialog } from '../components/patient/ReportDialog.tsx';
+import { JourneyTimeline, ReportTimeline } from '../components/patient/Timelines.tsx';
+import { DisplaySettingsProvider, EASY, NORMAL, useDisplaySettings } from '../hooks/useDisplaySettings.tsx';
+import { usePoll } from '../hooks/usePoll.ts';
+import { useNotificationVoice, useSpeech } from '../hooks/useSpeech.ts';
+import { api, ApiError } from '../services/api.ts';
+import { a11yText as a, notificationClip, placeText, statusSpeech } from '../translations/accessibility.ts';
+import { common, errorText } from '../translations/common.ts';
+import { useI18n } from '../translations/i18n.tsx';
+import { patientText as p, statusGuide } from '../translations/patient.ts';
+
+function Notice({ icon: Icon, title, body, children }: { icon: LucideIcon; title: string; body: string; children?: ReactNode }) {
+  return (
+    <div className="flex min-h-dvh flex-col">
+      <header className="flex items-center justify-between bg-navy px-4 py-2"><Brand light /><LanguageToggle light /></header>
+      <main className="mx-auto flex max-w-sm flex-1 flex-col items-center justify-center gap-4 p-6 text-center">
+        <Icon aria-hidden size={56} className="text-teal-deep" />
+        <h1 className="text-2xl font-bold">{title}</h1>
+        <p className="text-lg text-muted">{body}</p>
+        {children}
+      </main>
+    </div>
+  );
+}
+
+/** Swaps the QR token for a visit session, then removes the token from the address bar and history. */
+export function PatientAccess() {
+  const { token } = useParams();
+  const { tr } = useI18n();
+  const navigate = useNavigate();
+  const client = useQueryClient();
+  const [error, setError] = useState<ApiError['code'] | null>(null);
+  const started = useRef(false);
+
+  const open = useCallback(async () => {
+    setError(null);
+    try {
+      await api.post('/patient/access', { token });
+      client.removeQueries({ queryKey: ['patient'] });
+      await navigate('/patient', { replace: true });
+    } catch (e) {
+      setError(e instanceof ApiError ? e.code : 'INTERNAL');
+    }
+  }, [token, client, navigate]);
+
+  useEffect(() => {
+    if (started.current) return;
+    started.current = true;
+    void open();
+  }, [open]);
+
+  if (!error) return <Loading label={tr(p.opening)} />;
+  const badCode = error === 'TOKEN_INVALID' || error === 'TOKEN_EXPIRED';
+  return (
+    <Notice icon={QrCode} title={tr(p.badCodeTitle)} body={tr(badCode ? p.badCodeBody : errorText[error])}>
+      {!badCode && <Button size="lg" onClick={() => void open()}>{tr(common.retry)}</Button>}
+    </Notice>
+  );
+}
+
+type Tab = 'home' | 'visit';
+const tabs: { id: Tab; icon: LucideIcon; label: keyof typeof p }[] = [
+  { id: 'home', icon: House, label: 'home' },
+  { id: 'visit', icon: RouteIcon, label: 'myVisit' },
+];
+
+export function PatientPortal() {
+  return (
+    <DisplaySettingsProvider>
+      <Portal />
+    </DisplaySettingsProvider>
+  );
+}
+
+function Portal() {
+  const { tr } = useI18n();
+  const { settings, update } = useDisplaySettings();
+  const { say, stop } = useSpeech();
+  const [adjusting, setAdjusting] = useState(false);
+  const [tab, setTab] = useState<Tab>('home');
+  const [reporting, setReporting] = useState(false);
+
+  const visit = usePoll<PatientVisit>(['patient', 'visit'], '/patient/visit');
+  const ready = Boolean(visit.data);
+  const journey = usePoll<JourneyStage[]>(['patient', 'journey'], '/patient/journey', { enabled: ready });
+  const reports = usePoll<AlertTimeline[]>(['patient', 'alerts'], '/patient/alerts', { enabled: ready });
+  const notifications = usePoll<PatientNotification[]>(['patient', 'notifications'], '/patient/notifications', { enabled: ready });
+  useNotificationVoice(notifications.data, settings.voice);
+
+  if (visit.error?.code === 'UNAUTHENTICATED') {
+    return <Notice icon={QrCode} title={tr(p.noAccessTitle)} body={tr(p.noAccessBody)} />;
+  }
+  if (!visit.data) {
+    if (!visit.isError) return <Loading label={tr(p.opening)} />;
+    return (
+      <Notice icon={TriangleAlert} title={tr(p.badCodeTitle)} body={tr(errorText[visit.error.code])}>
+        <Button size="lg" onClick={() => void visit.refetch()}>{tr(common.retry)}</Button>
+      </Notice>
+    );
+  }
+
+  const v = visit.data;
+  const toggleEasy = () => {
+    update(settings.simple ? NORMAL : EASY);
+    if (settings.simple) stop();
+    else void say(statusSpeech(v, tr));
+  };
+  const openTab = (next: Tab) => {
+    setTab(next);
+    window.scrollTo(0, 0);
+  };
+  // Only while the call still applies: staff may have moved the visit on since.
+  const call = v.status === 'called' ? notifications.data?.find((n) => n.type === 'called' && !n.readAt) : undefined;
+
+  return (
+    <div className="mx-auto min-h-dvh max-w-xl bg-surface pb-28">
+      <header className="bg-navy text-white">
+        <div className="flex items-center justify-between px-4 py-2">
+          <Brand light iconOnly={settings.textSize !== 'normal'} />
+          <div className="flex items-center">
+            <button type="button" aria-label={tr(a.settings)} title={tr(a.settings)} onClick={() => setAdjusting(true)} className="grid size-11 place-items-center rounded-lg hover:bg-white/10">
+              <Settings2 aria-hidden size={22} />
+            </button>
+            <LanguageToggle light />
+          </div>
+        </div>
+        <div className="flex items-end justify-between gap-4 px-5 pt-2 pb-5">
+          <div>
+            <p className="text-white/80">{tr(p.visitNumber)}</p>
+            <h1><VisitNumber className="text-4xl font-bold">{v.publicVisitNumber}</VisitNumber></h1>
+          </div>
+          <p className="text-end text-sm text-white/80">{tr(common.hospital)}</p>
+        </div>
+        <button type="button" aria-pressed={settings.simple} onClick={toggleEasy} className="flex min-h-14 w-full items-center justify-center gap-3 bg-teal-deep px-4 py-2 text-lg font-bold">
+          <Accessibility aria-hidden size={28} className="shrink-0" /> {tr(settings.simple ? a.turnOff : a.turnOn)}
+        </button>
+      </header>
+      <ConnectionBanner queries={[visit, ...(ready ? [journey, reports, notifications] : [])]} />
+
+      <main className="space-y-4 p-4">
+        {tab === 'home' && settings.simple ? (
+          <SimpleHome visit={v} latest={reports.data?.[0]} onReport={() => setReporting(true)} onJourney={() => openTab('visit')} />
+        ) : tab === 'home' ? (
+          <Home visit={v} latest={reports.data?.[0]} onReport={() => setReporting(true)} />
+        ) : (
+          <MyVisit journey={journey.data} reports={reports.data} notifications={notifications.data} />
+        )}
+        <p className="pt-2 text-center text-sm text-muted">{tr(common.demoNotice)}</p>
+      </main>
+
+      <nav className="fixed inset-x-0 bottom-0 mx-auto flex max-w-xl border-t border-line bg-white pb-[env(safe-area-inset-bottom)]">
+        {tabs.map(({ id, icon: Icon, label }) => (
+          <button
+            key={id}
+            type="button"
+            aria-current={tab === id ? 'page' : undefined}
+            onClick={() => openTab(id)}
+            className={`flex min-h-16 flex-1 flex-col items-center justify-center border-t-[3px] font-semibold ${tab === id ? 'border-teal-deep text-teal-deep' : 'border-transparent text-muted'}`}
+          >
+            <Icon aria-hidden size={24} /> {tr(p[label])}
+          </button>
+        ))}
+      </nav>
+
+      {adjusting && <SettingsDialog onClose={() => setAdjusting(false)} />}
+      {reporting && <ReportDialog onClose={() => setReporting(false)} />}
+      {call && <CallDialog key={call.id} call={call} room={v.assignedRoom} />}
+    </div>
+  );
+}
+
+function Home({ visit, latest, onReport }: { visit: PatientVisit; latest?: AlertTimeline; onReport: () => void }) {
+  const { tr, time } = useI18n();
+  const guide = statusGuide[visit.status];
+  const Icon = statusIcons[visit.status];
+  const called = visit.status === 'called';
+  const done = visit.status === 'completed';
+  const place = placeText(visit, tr);
+
+  return (
+    <>
+      <section aria-live="polite" className={called ? 'overflow-hidden rounded-2xl bg-teal-deep text-white' : 'card overflow-hidden'}>
+        <div className="flex items-start gap-4 p-5">
+          <Icon aria-hidden size={40} className={`mt-1 shrink-0 ${called ? '' : 'text-teal-deep'}`} />
+          <div>
+            <h2 className="text-2xl leading-snug font-bold">{tr(guide.title)}</h2>
+            <p className="mt-1 text-lg">{tr(guide.next)}</p>
+          </div>
+        </div>
+        {!done && visit.status !== 'additional_tests' && (
+          <div className={`flex items-center gap-4 border-t px-5 py-4 ${called ? 'border-white/25' : 'border-line bg-teal-wash'}`}>
+            <MapPin aria-hidden size={40} strokeWidth={1.75} className={`shrink-0 ${called ? '' : 'text-teal-deep'}`} />
+            <div>
+              <p className={called ? 'text-white/90' : 'text-muted'}>{tr(p.yourPlace)}</p>
+              <p className={place ? 'text-2xl font-bold' : 'font-medium'}>{place ?? tr(p.noPlace)}</p>
+            </div>
+          </div>
+        )}
+        <div className={`flex flex-wrap items-center justify-between gap-3 px-5 py-3 ${called ? '' : 'border-t border-line'}`}>
+          <SpeakButton text={statusSpeech(visit, tr)} />
+          <p className={`text-sm ${called ? 'text-white/90' : 'text-muted'}`}>{tr(p.lastChange, { time: time(visit.updatedAt) })}</p>
+        </div>
+      </section>
+
+      {!done && (
+        <section className="space-y-3">
+          <button
+            type="button"
+            onClick={onReport}
+            className="flex min-h-20 w-full items-center gap-4 rounded-2xl bg-danger px-5 py-4 text-start text-white transition-colors hover:bg-[#912018]"
+          >
+            <TriangleAlert aria-hidden size={36} className="shrink-0" />
+            <span>
+              <span className="block text-2xl font-bold">{tr(p.conditionChanged)}</span>
+              <span className="block">{tr(p.conditionHint)}</span>
+            </span>
+          </button>
+          <ImmediateHelp />
+        </section>
+      )}
+
+      {latest && (
+        <section className="card p-5">
+          <h2 className="mb-4 text-lg font-bold">{tr(p.latestReport)}</h2>
+          <ReportTimeline report={latest} />
+          <p className="mt-4 text-sm text-muted">{tr(p.reportNote)}</p>
+        </section>
+      )}
+
+      {!done && (
+        <details className="card p-5">
+          <summary className="font-semibold">{tr(p.orderTitle)}</summary>
+          <p className="mt-2 text-muted">{tr(p.orderBody)}</p>
+        </details>
+      )}
+    </>
+  );
+}
+
+function MyVisit({ journey, reports, notifications }: { journey?: JourneyStage[]; reports?: AlertTimeline[]; notifications?: PatientNotification[] }) {
+  const { tr, lang, time } = useI18n();
+  if (!journey || !reports || !notifications) return <Loading />;
+  return (
+    <>
+      <section className="card p-5">
+        <h2 className="text-lg font-bold">{tr(p.journey)}</h2>
+        <p className="mb-5 text-muted">{tr(p.journeyNote)}</p>
+        <JourneyTimeline stages={journey} />
+      </section>
+      <section className="card p-5">
+        <h2 className="mb-3 text-lg font-bold">{tr(p.notifications)}</h2>
+        {notifications.length === 0 ? (
+          <p className="text-muted">{tr(p.noNotifications)}</p>
+        ) : (
+          <ul className="divide-y divide-line">
+            {notifications.map((n) => (
+              <li key={n.id} className="flex gap-3 py-3">
+                <Bell aria-hidden size={20} className="mt-1 shrink-0 text-teal-deep" />
+                <div>
+                  <p className="font-medium">{lang === 'ar' ? n.messageAr : n.messageEn}</p>
+                  <p className="text-sm text-muted">{time(n.createdAt)}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+      {reports.map((report) => (
+        <section key={report.id} className="card p-5">
+          <h2 className="mb-4 text-lg font-bold">{tr(p.reports)} · {time(report.submittedAt)}</h2>
+          <ReportTimeline report={report} />
+        </section>
+      ))}
+    </>
+  );
+}
+
+function CallDialog({ call, room }: { call: PatientNotification; room: number | null }) {
+  const { tr, lang } = useI18n();
+  const client = useQueryClient();
+  const [closed, setClosed] = useState(false);
+  useEffect(() => {
+    navigator.vibrate?.([300, 150, 300]);
+  }, []);
+  if (closed) return null;
+  const message = lang === 'ar' ? call.messageAr : call.messageEn;
+  const close = () => {
+    setClosed(true);
+    void api.patch(`/patient/notifications/${call.id}/read`).catch(() => {}).then(() => client.invalidateQueries({ queryKey: ['patient', 'notifications'] }));
+  };
+  return (
+    <Dialog title={tr(p.calledTitle)} onClose={close}>
+      <div role="alert" className="flex flex-col items-center gap-3 py-2 text-center">
+        <Megaphone aria-hidden size={56} className="text-teal-deep rtl:-scale-x-100" />
+        {room && <p className="text-8xl leading-none font-bold">{room}</p>}
+        <p className="text-2xl font-bold">{message}</p>
+        <SpeakButton text={message} clip={notificationClip('called', message)} />
+      </div>
+      <Button size="lg" variant="teal" className="mt-5 w-full" onClick={close}>{tr(p.onMyWay)}</Button>
+    </Dialog>
+  );
+}

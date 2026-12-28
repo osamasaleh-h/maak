@@ -1,0 +1,111 @@
+# طوارئ بوضوح · Tawari Bi Wodouh
+
+A smart emergency department communication platform by team 3asfourrr, built for ASUnite 2026.
+
+> **Demonstration prototype.** Use fictional data only. It is not a medical device, it does not triage or diagnose, and it is not ready for production.
+
+## What works today (Phases 1 and 2)
+
+- Staff sign-in with separate nurse and administrator roles
+- Creating fictional visits with a public number (`ER-107`) and a private QR code
+- Patient portal: visit stage, place, journey, notifications, and the "My condition has changed" report
+- Nurse dashboard: search, filters, reports, calling, stages, rooms, priority, history, QR renewal
+- Simple screen for patients: one tap gives large text, pictures, high contrast and a voice
+- Voice guidance in Arabic and English for status, reports and calls
+- Waiting-room display (`/display`) with bilingual audio announcements
+- Support for patients without phones: staff are told who has not opened the portal, and can call aloud from their device
+- Arabic (default, right to left) and English
+- Demo reset for administrators
+
+**Not built yet:** analytics, hospital map, assistant, feedback, and the full landing page.
+
+## Set up
+
+You need Node.js 22 or newer and Docker Desktop (running).
+
+```powershell
+npm install
+npm run setup
+npm run db:up
+npm run db:migrate
+npm run db:seed
+```
+
+`npm run setup` creates `.env` with random passwords. **The demo usernames and passwords are at the bottom of `.env`.**
+
+**Without Docker:** install PostgreSQL, create a database, put its address in `DATABASE_URL`, and skip `db:up`. Tests also need `TEST_DATABASE_URL`, with a user allowed to create databases.
+
+## Run
+
+For the demo, and for testing with phones (one address: port 3000):
+
+```powershell
+npm run build
+npm run start
+```
+
+While coding (reloads automatically, port 5173):
+
+```powershell
+npm run dev
+```
+
+| Page | Address |
+|---|---|
+| Nurse dashboard | `/nurse` |
+| Waiting-room display | `/display` |
+| Administration | `/admin` |
+| Patient portal | open by scanning a QR code |
+
+## Using phones
+
+1. Connect the laptop and phones to the same network. A phone hotspot is the safest choice at a venue.
+2. Start the app. It prints the address used in QR codes.
+3. Create a visit and scan the code.
+
+If a phone cannot open the page:
+
+- Open the printed address in the phone's browser. If that fails too, the network is blocking devices from each other, so use a hotspot.
+- Allow Node.js through Windows Firewall when asked, for the network type you are on (public or private).
+- If the wrong address is printed, set `APP_BASE_URL` in `.env`, for example `http://192.168.1.20:3000`, and restart.
+- After changing networks, create a **new code** for open visits. Old codes contain the old address.
+
+## Waiting-room display and voice
+
+1. Open `/display` on the TV or monitor, or press **شاشة الانتظار** on the nurse dashboard.
+2. Press **تفعيل النداء الصوتي** once. Browsers block sound until someone does. Repeat this after every page reload.
+3. Press the full-screen button and turn off the computer's sleep and screen saver.
+
+Voices come from each device. On Windows, add Arabic under Settings > Time & language > Speech. If a device has no Arabic voice, the display plays a chime only, and phones show a message asking the patient to go to staff. You can add your own recordings for phones: see `public/audio/README.md`, then run `npm run build`.
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `npm run test` | API tests against separate test databases |
+| `npm run typecheck` | TypeScript checks |
+| `npm run db:generate` | Creates a migration after editing `shared/schema.ts` |
+| `npm run db:seed` | **Erases all visits** and restores the fictional data and staff accounts |
+| `npm run db:down` | Stops the database and keeps its data |
+
+## Demo checklist
+
+1. Sign in as administrator, reset the demo, then sign out.
+2. Open the waiting display on a second screen and switch on audio.
+3. Sign in as nurse and create a visit.
+4. Scan the QR code with a phone. Check the visit number and waiting area.
+5. On the phone, press **شاشة أكبر وأسهل مع صوت**. It reads the current status aloud.
+6. On the phone, press **حالتي تغيّرت** and confirm.
+7. On the dashboard, acknowledge the report. The phone shows it within about 3 seconds.
+8. Start the review, then mark it reviewed.
+9. Call the patient to room 3. The phone and the display both show and announce it.
+10. Complete the visit.
+
+## Known limitations
+
+- A QR code is shown only once, because only a hash of its token is stored. Create a new code to show one again.
+- Notifications appear only while the portal is open. There are no background push notifications.
+- Voice needs the page open and the screen on. Phones on silent may stay silent.
+- One browser can follow one visit at a time.
+- The local demo uses plain HTTP. Any real deployment needs HTTPS and `COOKIE_SECURE=true`.
+- Rate limits are kept in memory, so they reset when the server restarts.

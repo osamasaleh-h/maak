@@ -1,0 +1,123 @@
+import type { Lang } from '../translations/i18n.tsx';
+
+/** `clip` names an optional recording in public/audio/<lang>/, used when the device has no suitable voice. */
+export type Utterance = { text: string; lang: Lang; clip?: string };
+export type SpeechOutcome = 'done' | 'stopped' | 'no-voice' | 'unsupported' | 'failed';
+type Voice = Pick<SpeechSynthesisVoice, 'lang' | 'localService' | 'name'>;
+
+const synth = typeof window !== 'undefined' && 'speechSynthesis' in window ? window.speechSynthesis : null;
+// Some browsers only start loading voices when first asked.
+synth?.getVoices();
+
+/** Android writes "ar_EG", others "ar-EG". Prefers voices stored on the device, which work without internet. */
+export function pickVoice<V extends Voice>(voices: readonly V[], lang: Lang): V | undefined {
+  const matching = voices.filter((v) => v.lang.toLowerCase().split(/[-_]/)[0] === lang);
+  return matching.find((v) => v.localService) ?? matching[0];
+}
+
+/** Arabic voices stumble over Latin letters, so they are spelled the way people say them. */
+export function toSpoken(text: string, lang: Lang): string {
+  if (lang === 'en') return text.replace(/\bER-(\d+)/g, 'E R $1');
+  return text.replace(/ER-(\d+)/g, 'إي آر $1').replace(/\bA\b/g, 'إيه').replace(/\bB\b/g, 'بي');
+}
+
+let run = 0;
+let clip: HTMLAudioElement | null = null;
+const listeners = new Set<() => void>();
+let speaking = false;
+function setSpeaking(value: boolean) {
+  speaking = value;
+  listeners.forEach((listener) => listener());
+}
+export const subscribeSpeaking = (listener: () => void) => {
+  listeners.add(listener);
+  return () => void listeners.delete(listener);
+};
+export const isSpeaking = () => speaking;
+
+function playClip({ lang, clip: name }: Utterance): Promise<boolean> {
+  if (!name) return Promise.resolve(false);
+  return new Promise((resolve) => {
+    clip = new Audio(`/audio/${lang}/${name}.mp3`);
+    clip.onended = () => resolve(true);
+    clip.onpause = () => resolve(true);
+    clip.onerror = () => resolve(false);
+    clip.play().catch(() => resolve(false));
+  });
+}
+
+function synthesize({ text, lang }: Utterance): Promise<SpeechOutcome> {
+  if (!synth) return Promise.resolve('unsupported');
+  const voices = synth.getVoices();
+  const voice = pickVoice(voices, lang);
+  // Never read Arabic with an English voice. An empty list means "not known yet", so try anyway.
+  if (!voice && voices.length > 0) return Promise.resolve('no-voice');
+  return new Promise((resolve) => {
+    const utterance = new SpeechSynthesisUtterance(toSpoken(text, lang));
+    utterance.lang = voice?.lang ?? (lang === 'ar' ? 'ar-EG' : 'en-US');
+    if (voice) utterance.voice = voice;
+    utterance.rate = 0.9;
+    // Some devices accept the request and then stay silent.
+    const silent = setTimeout(() => {
+      synth.cancel();
+      resolve(voice ? 'failed' : 'no-voice');
+    }, 5_000);
+    utterance.onstart = () => clearTimeout(silent);
+    utterance.onend = () => { clearTimeout(silent); resolve('done'); };
+    utterance.onerror = (event) => {
+      clearTimeout(silent);
+      resolve(event.error === 'canceled' || event.error === 'interrupted' ? 'stopped' : event.error === 'language-unavailable' || event.error === 'voice-unavailable' ? 'no-voice' : 'failed');
+    };
+    synth.resume();
+    synth.speak(utterance);
+  });
+}
+
+export function stopSpeaking() {
+  run++;
+  synth?.cancel();
+  clip?.pause();
+  clip = null;
+  if (speaking) setSpeaking(false);
+}
+
+/** Reads the parts in order, replacing anything already playing. Call it directly from a tap where possible. */
+export async function speak(parts: Utterance | Utterance[]): Promise<SpeechOutcome> {
+  stopSpeaking();
+  const mine = run;
+  setSpeaking(true);
+  let worst: SpeechOutcome = 'done';
+  for (const part of [parts].flat()) {
+    let outcome = await synthesize(part);
+    if (mine !== run) return 'stopped';
+    if (outcome !== 'done' && outcome !== 'stopped' && (await playClip(part))) outcome = 'done';
+    if (mine !== run) return 'stopped';
+    if (outcome !== 'done') worst = outcome;
+  }
+  setSpeaking(false);
+  return worst;
+}
+
+let context: AudioContext | null = null;
+/** Two soft notes before an announcement. Also marks a call when no voice is available. */
+export async function chime(): Promise<void> {
+  if (typeof AudioContext === 'undefined') return;
+  context ??= new AudioContext();
+  // Without a tap first this never resolves, so it must not hold up the caller.
+  void context.resume();
+  if (context.state !== 'running') await new Promise((resolve) => setTimeout(resolve, 150));
+  if (context.state !== 'running') return;
+  [660, 880].forEach((frequency, i) => {
+    const start = context!.currentTime + i * 0.28;
+    const oscillator = context!.createOscillator();
+    const gain = context!.createGain();
+    oscillator.frequency.value = frequency;
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.exponentialRampToValueAtTime(0.25, start + 0.03);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.5);
+    oscillator.connect(gain).connect(context!.destination);
+    oscillator.start(start);
+    oscillator.stop(start + 0.55);
+  });
+  await new Promise((resolve) => setTimeout(resolve, 900));
+}

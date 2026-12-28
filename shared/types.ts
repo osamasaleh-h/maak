@@ -1,0 +1,114 @@
+import type { AlertStatus, NotificationType, UserRole, VisitStatus, WaitingArea } from './constants.ts';
+
+export type ApiSuccess<T> = { data: T };
+export type ApiFailure = { error: { code: ErrorCode; message: string; retryAfterSeconds?: number } };
+
+export type ErrorCode =
+  | 'VALIDATION'
+  | 'UNAUTHENTICATED'
+  | 'INVALID_CREDENTIALS'
+  | 'FORBIDDEN'
+  | 'CSRF'
+  | 'NOT_FOUND'
+  | 'RATE_LIMITED'
+  | 'TOKEN_INVALID'
+  | 'TOKEN_EXPIRED'
+  | 'VISIT_COMPLETED'
+  | 'OPEN_REPORTS'
+  | 'REPORT_COOLDOWN'
+  | 'INVALID_TRANSITION'
+  | 'DEMO_DISABLED'
+  | 'INTERNAL';
+
+export type StaffUser = { id: number; username: string; role: UserRole };
+
+/** Everything staff see about a visit. */
+export type StaffVisit = {
+  id: number;
+  publicVisitNumber: string;
+  status: VisitStatus;
+  priority: number | null;
+  waitingArea: WaitingArea | null;
+  assignedRoom: number | null;
+  registeredAt: string;
+  waitingStartedAt: string | null;
+  calledAt: string | null;
+  completedAt: string | null;
+  updatedAt: string;
+  tokenActive: boolean;
+  /** False when no phone has opened the QR code, so staff know to call aloud. */
+  portalOpened: boolean;
+  /** Reports not yet marked as reviewed. */
+  openReports: number;
+  /** Open reports nobody has acknowledged yet. */
+  newReports: number;
+};
+
+export type NurseSummary = {
+  active: number;
+  waiting: number;
+  recentlyCalled: number;
+  pendingReports: number;
+  acknowledgedReports: number;
+};
+
+export type VisitList = { visits: StaffVisit[]; summary: NurseSummary; serverTime: string };
+
+export type VisitAccess = { visit: StaffVisit; patientUrl: string; qrDataUrl: string; expiresAt: string };
+
+export type AlertTimeline = {
+  id: number;
+  status: AlertStatus;
+  submittedAt: string;
+  acknowledgedAt: string | null;
+  reviewStartedAt: string | null;
+  reviewedAt: string | null;
+};
+
+export type StaffAlert = AlertTimeline & {
+  visitId: number;
+  publicVisitNumber: string;
+  waitingArea: WaitingArea | null;
+  assignedRoom: number | null;
+  acknowledgedBy: string | null;
+  reviewedBy: string | null;
+};
+
+export type HistoryEntry = {
+  id: number;
+  action: string;
+  details: Record<string, string | number | null> | null;
+  /** null when the patient did it. */
+  username: string | null;
+  createdAt: string;
+};
+
+/** Everything a patient sees. Priority and staff names are deliberately absent. */
+export type PatientVisit = {
+  publicVisitNumber: string;
+  status: VisitStatus;
+  waitingArea: WaitingArea | null;
+  assignedRoom: number | null;
+  registeredAt: string;
+  updatedAt: string;
+  serverTime: string;
+};
+
+export type JourneyStage = {
+  status: VisitStatus;
+  state: 'completed' | 'current' | 'upcoming' | 'skipped';
+  at: string | null;
+};
+
+export type PatientNotification = {
+  id: number;
+  type: NotificationType;
+  messageAr: string;
+  messageEn: string;
+  createdAt: string;
+  readAt: string | null;
+};
+
+/** Shown on the public waiting-room screen. Nothing else about a visit may be added here. */
+export type PublicCall = { id: number; publicVisitNumber: string; room: number; calledAt: string };
+export type PublicCalls = { current: PublicCall | null; recent: PublicCall[]; serverTime: string };
