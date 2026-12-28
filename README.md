@@ -74,6 +74,12 @@ If a phone cannot open the page:
 - If the wrong address is printed, set `APP_BASE_URL` in `.env`, for example `http://192.168.1.20:3000`, and restart.
 - After changing networks, create a **new code** for open visits. Old codes contain the old address.
 
+## Staff reminder time
+
+A report that nobody has acknowledged is flagged to the nurse, and the patient is told to go to the nearest staff member, after `REPORT_REMINDER_SECONDS` in `.env` (default 120, allowed 10 to 3600). Restart the app after changing it.
+
+This is a **demonstration setting that each hospital must review and approve**. It is not a clinical deadline or a safe waiting time, and it never changes a patient's priority or stage.
+
 ## Waiting-room display and voice
 
 1. Open `/display` on the TV or monitor, or press **شاشة الانتظار** on the nurse dashboard.

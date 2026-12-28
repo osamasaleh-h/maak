@@ -1,10 +1,11 @@
 import { aliasedTable, and, desc, eq, gt, ne, or } from 'drizzle-orm';
 import { REPORT_COOLDOWN_SECONDS, type AlertStatus } from '../../shared/constants.ts';
 import { alerts, users, visits } from '../../shared/schema.ts';
-import { secondsUnacknowledged } from '../../shared/rules.ts';
 import type { AlertTimeline, StaffAlert } from '../../shared/types.ts';
+import { config } from '../config.ts';
 import { db } from '../database/db.ts';
 import { AppError, notFound } from '../utils/errors.ts';
+import { reminderState } from '../utils/reminder.ts';
 import { audit } from './audit.service.ts';
 import { messages, notify } from './notifications.service.ts';
 import { lockVisit } from './visits.service.ts';
@@ -16,7 +17,7 @@ const toTimeline = (alert: typeof alerts.$inferSelect): AlertTimeline => ({
   acknowledgedAt: alert.acknowledgedAt?.toISOString() ?? null,
   reviewStartedAt: alert.reviewStartedAt?.toISOString() ?? null,
   reviewedAt: alert.reviewedAt?.toISOString() ?? null,
-  unacknowledgedSeconds: secondsUnacknowledged(alert, new Date()),
+  ...reminderState(alert, new Date(), config.REPORT_REMINDER_SECONDS),
 });
 
 /**

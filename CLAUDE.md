@@ -6,7 +6,7 @@ Emergency department communication platform: patients follow their visit on a ph
 
 - No diagnosis, treatment advice, symptom scoring, severity rating or automatic triage. AI never judges a report.
 - A condition report never changes priority or stage. Only staff do.
-- A report unacknowledged for `UNACKNOWLEDGED_WARNING_SECONDS` is flagged by elapsed server time only (`shared/rules.ts`). Never word it as severity.
+- A report unacknowledged for `REPORT_REMINDER_SECONDS` (environment, default 120) is flagged as `overdue` by the server, by elapsed time only (`server/utils/reminder.ts`). It is a demonstration setting, not a clinical deadline. Never word it as severity, and never decide it in the client.
 - `reviewed` is set only by a signed-in staff member.
 - The map never implies that it knows where the patient is.
 - Analytics show "No data" instead of 0 for an average without records, and stay labelled as synthetic.

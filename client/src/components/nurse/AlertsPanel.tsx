@@ -1,6 +1,5 @@
 import { BellRing, TimerReset } from 'lucide-react';
 import type { AlertStatus } from '../../../../shared/constants.ts';
-import { isUnacknowledgedTooLong } from '../../../../shared/rules.ts';
 import type { AlertTimeline, StaffAlert } from '../../../../shared/types.ts';
 import { useAction } from '../../hooks/useAction.ts';
 import { useNow } from '../../hooks/usePoll.ts';
@@ -17,12 +16,13 @@ const nextStep: Partial<Record<AlertStatus, { path: string; label: Text }>> = {
   under_review: { path: 'resolve', label: n.markReviewed },
 };
 
-export function UnacknowledgedLabel({ report }: { report: Pick<AlertTimeline, 'unacknowledgedSeconds'> }) {
+export function UnacknowledgedLabel({ report }: { report: Pick<AlertTimeline, 'unacknowledgedSeconds' | 'overdue'> }) {
   const { tr } = useI18n();
-  if (!isUnacknowledgedTooLong(report)) return null;
+  if (!report.overdue) return null;
+  const seconds = report.unacknowledgedSeconds!;
   return (
     <p className="inline-flex items-center gap-1.5 rounded-md bg-danger px-2.5 py-1 text-sm font-bold text-white">
-      <TimerReset aria-hidden size={16} /> {tr(n.unacknowledgedFor, { n: Math.floor(report.unacknowledgedSeconds! / 60) })}
+      <TimerReset aria-hidden size={16} /> {seconds < 60 ? tr(n.unacknowledgedSeconds, { n: seconds }) : tr(n.unacknowledgedFor, { n: Math.floor(seconds / 60) })}
     </p>
   );
 }

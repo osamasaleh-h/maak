@@ -39,6 +39,7 @@ export const nurseText = {
   noReports: { ar: 'لا توجد بلاغات مفتوحة.', en: 'No open reports.' },
   reviewedGroup: { ar: 'تمت مراجعتها ({n})', en: 'Reviewed ({n})' },
   ago: { ar: 'منذ {time}', en: '{time} ago' },
+  unacknowledgedSeconds: { ar: 'بدون تأكيد استلام منذ {n} ث', en: 'Not acknowledged for {n} s' },
   unacknowledgedFor: { ar: 'بدون تأكيد استلام منذ {n} د', en: 'Not acknowledged for {n} min' },
   acknowledge: { ar: 'تأكيد الاستلام', en: 'Acknowledge' },
   startReview: { ar: 'بدء المراجعة', en: 'Start review' },

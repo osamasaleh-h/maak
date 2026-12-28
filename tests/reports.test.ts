@@ -1,10 +1,10 @@
 import { randomUUID } from 'node:crypto';
-import { beforeEach, describe, expect, it } from 'vitest';
-import { UNACKNOWLEDGED_WARNING_SECONDS } from '../shared/constants.ts';
-import { isUnacknowledgedTooLong, secondsUnacknowledged } from '../shared/rules.ts';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { alerts } from '../shared/schema.ts';
 import type { StaffAlert, StaffVisit, VisitAccess } from '../shared/types.ts';
+import { config, envSchema } from '../server/config.ts';
 import { db } from '../server/database/db.ts';
+import { reminderState } from '../server/utils/reminder.ts';
 import { ageReports, newVisit, openPortal, resetDatabase, signIn, type Client } from './helpers.ts';
 
 let nurse: Client;
@@ -103,14 +103,37 @@ describe('condition change reports', () => {
 });
 
 describe('reports nobody has acknowledged', () => {
-  const now = new Date('2026-01-01T12:00:00Z');
-  const tooLong = (seconds: number, status: 'submitted' | 'acknowledged' = 'submitted') =>
-    isUnacknowledgedTooLong({ unacknowledgedSeconds: secondsUnacknowledged({ status, submittedAt: new Date(now.getTime() - seconds * 1000) }, now) });
+  const configured = config.REPORT_REMINDER_SECONDS;
+  beforeEach(() => { config.REPORT_REMINDER_SECONDS = 120; });
+  afterEach(() => { config.REPORT_REMINDER_SECONDS = configured; });
 
-  it('is flagged from exactly 120 seconds, and never after acknowledgment', () => {
-    expect(UNACKNOWLEDGED_WARNING_SECONDS).toBe(120);
-    expect([0, 119, 120, 5000].map((s) => tooLong(s))).toEqual([false, false, true, true]);
-    expect(tooLong(5000, 'acknowledged')).toBe(false);
+  const now = new Date('2026-01-01T12:00:00Z');
+  const overdue = (seconds: number, limit = 120, status: 'submitted' | 'acknowledged' = 'submitted') =>
+    reminderState({ status, submittedAt: new Date(now.getTime() - seconds * 1000) }, now, limit).overdue;
+
+  it('is overdue from exactly the configured time, and never after acknowledgment', () => {
+    expect([0, 119, 120, 5000].map((s) => overdue(s))).toEqual([false, false, true, true]);
+    expect([29, 30].map((s) => overdue(s, 30))).toEqual([false, true]);
+    expect(overdue(5000, 120, 'acknowledged')).toBe(false);
+  });
+
+  it('reads the reminder time from the environment, defaults to 120 and rejects unusable values', () => {
+    const parse = (value?: string) => envSchema.safeParse({ DATABASE_URL: 'x', REPORT_REMINDER_SECONDS: value });
+    expect(parse().data?.REPORT_REMINDER_SECONDS).toBe(120);
+    expect(parse('45').data?.REPORT_REMINDER_SECONDS).toBe(45);
+    for (const bad of ['', '0', '-5', '9', '3601', '1.5', 'soon']) expect(parse(bad).success).toBe(false);
+  });
+
+  it('lets the server decide for both nurse and patient', async () => {
+    await report().expect(201);
+    await ageReports();
+    const flags = async () => [
+      (await patient.get('/api/patient/alerts').expect(200)).body.data[0].overdue,
+      (await nurse.get('/api/nurse/alerts').expect(200)).body.data[0].overdue,
+    ];
+    expect(await flags()).toEqual([true, true]);
+    config.REPORT_REMINDER_SECONDS = 600;
+    expect(await flags()).toEqual([false, false]);
   });
 
   it('gives patient and nurse the server-measured time, and clears it once acknowledged', async () => {
@@ -119,7 +142,7 @@ describe('reports nobody has acknowledged', () => {
       (await patient.get('/api/patient/alerts').expect(200)).body.data[0],
       (await nurse.get('/api/nurse/alerts').expect(200)).body.data[0],
     ];
-    for (const view of await views()) expect(isUnacknowledgedTooLong(view)).toBe(false);
+    for (const view of await views()) expect(view.overdue).toBe(false);
 
     await ageReports();
     for (const view of await views()) {
@@ -130,6 +153,6 @@ describe('reports nobody has acknowledged', () => {
     expect(visit).toMatchObject({ priority: 4, status: 'waiting' });
 
     await step(id, 'acknowledge').expect(200);
-    for (const view of await views()) expect(view.unacknowledgedSeconds).toBeNull();
+    for (const view of await views()) expect(view).toMatchObject({ unacknowledgedSeconds: null, overdue: false });
   });
 });

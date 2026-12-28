@@ -1,6 +1,5 @@
 import { UserRoundSearch } from 'lucide-react';
 import { useEffect, useRef } from 'react';
-import { isUnacknowledgedTooLong } from '../../../../shared/rules.ts';
 import type { AlertTimeline } from '../../../../shared/types.ts';
 import { useDisplaySettings } from '../../hooks/useDisplaySettings.tsx';
 import { useSpeech } from '../../hooks/useSpeech.ts';
@@ -17,7 +16,7 @@ export function UnconfirmedReport({ reports }: { reports: AlertTimeline[] | unde
   const { settings } = useDisplaySettings();
   const { say } = useSpeech();
   const spoken = useRef(new Set<number>());
-  const reportId = reports?.find(isUnacknowledgedTooLong)?.id;
+  const reportId = reports?.find((report) => report.overdue)?.id;
   const text = `${tr(p.unconfirmedTitle)}. ${tr(p.unconfirmedBody)}`;
 
   useEffect(() => {

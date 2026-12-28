@@ -68,6 +68,8 @@ export type AlertTimeline = {
   reviewedAt: string | null;
   /** Measured by the server, because phone clocks can be wrong. null once acknowledged. */
   unacknowledgedSeconds: number | null;
+  /** The server's decision that the configured reminder time has passed. About time only, never severity. */
+  overdue: boolean;
 };
 
 export type StaffAlert = AlertTimeline & {

@@ -5,20 +5,22 @@ import { z } from 'zod';
 if (existsSync('.env')) process.loadEnvFile('.env');
 
 const flag = z.enum(['true', 'false']).default('false').transform((v) => v === 'true');
-const parsed = z
+export const envSchema = z
   .object({
     DATABASE_URL: z.string().min(1),
     TEST_DATABASE_URL: z.string().optional(),
     PORT: z.coerce.number().int().default(3000),
     APP_BASE_URL: z.union([z.literal(''), z.url()]).default(''),
     COOKIE_SECURE: flag,
+    /** A demonstration setting that each hospital must approve, not a clinical deadline. */
+    REPORT_REMINDER_SECONDS: z.coerce.number().int().min(10).max(3_600).default(120),
     DEMO_MODE: flag,
     DEMO_NURSE_USERNAME: z.string().default('nurse'),
     DEMO_NURSE_PASSWORD: z.string().optional(),
     DEMO_ADMIN_USERNAME: z.string().default('admin'),
     DEMO_ADMIN_PASSWORD: z.string().optional(),
-  })
-  .safeParse(process.env);
+  });
+const parsed = envSchema.safeParse(process.env);
 
 if (!parsed.success) {
   // Names only: values may be secrets.
