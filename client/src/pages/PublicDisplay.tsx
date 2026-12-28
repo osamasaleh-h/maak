@@ -61,7 +61,8 @@ function useAnnouncer(data: PublicCalls | undefined) {
 export function PublicDisplay() {
   const { tr, time } = useI18n();
   const query = usePoll<PublicCalls>(['public', 'calls'], '/public/calls', { background: true });
-  const { offline, lastUpdate } = useConnection([query]);
+  const { state, lastUpdate } = useConnection([query]);
+  const offline = state !== 'connected';
   const now = useNow(1_000);
   const { enabled, enable, missing } = useAnnouncer(query.data);
 

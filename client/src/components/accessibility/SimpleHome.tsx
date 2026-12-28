@@ -12,6 +12,7 @@ import { statusIcons } from '../common/StatusPill.tsx';
 import { Button, Dialog, VisitNumber } from '../common/ui.tsx';
 import { FeedbackCard } from '../patient/FeedbackCard.tsx';
 import { JourneySteps } from '../patient/JourneySteps.tsx';
+import { MaybeOld } from '../patient/MaybeOld.tsx';
 import { ImmediateHelp, ReportButton } from '../patient/ReportDialog.tsx';
 import { SpeakButton } from './SpeakButton.tsx';
 
@@ -27,10 +28,10 @@ function Tile({ icon: Icon, label, hint, tone, onClick }: { icon: LucideIcon; la
   );
 }
 
-type Props = { visit: PatientVisit; journey?: JourneyStage[]; latest?: AlertTimeline; onReport: () => void; onJourney: () => void; onMap: () => void };
+type Props = { stale: boolean; visit: PatientVisit; journey?: JourneyStage[]; latest?: AlertTimeline; onReport: () => void; onJourney: () => void; onMap: () => void };
 
 /** Few words, large pictures, and one button that explains the situation aloud. */
-export function SimpleHome({ visit, journey, latest, onReport, onJourney, onMap }: Props) {
+export function SimpleHome({ stale, visit, journey, latest, onReport, onJourney, onMap }: Props) {
   const { tr } = useI18n();
   const [helping, setHelping] = useState(false);
   const Icon = statusIcons[visit.status];
@@ -42,6 +43,7 @@ export function SimpleHome({ visit, journey, latest, onReport, onJourney, onMap 
       <section aria-live="polite" className={`rounded-2xl border-2 p-5 text-center ${called ? 'border-teal-deep bg-teal-deep text-white' : 'border-navy bg-white'}`}>
         {journey && <div className="-mx-3 mb-4 rounded-xl bg-white p-2 text-navy"><JourneySteps stages={journey} iconsOnly /></div>}
         <Icon aria-hidden size={64} className={`mx-auto ${called ? 'rtl:-scale-x-100' : 'text-teal-deep'}`} />
+        {stale && <div className="mt-2"><MaybeOld /></div>}
         <h2 className="mt-2 text-3xl leading-snug font-bold">{tr(statusGuide[visit.status].title)}</h2>
         {!done && visit.status !== 'additional_tests' && (
           <p className={`mt-3 flex items-center justify-center gap-3 border-t-2 pt-3 text-2xl font-bold ${called ? 'border-white/40' : 'border-line'}`}>

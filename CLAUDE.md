@@ -50,7 +50,8 @@ The hospital map has no endpoint. Places, corridors, shortest path and direction
 - In Drizzle ``sql`...` `` subqueries, write table names out. Column references lose their prefix and can match the wrong `id`.
 - All interface text is `{ ar, en }` in `translations/`, shown with `tr()`. Never hardcode text in components.
 - Use logical classes (`ps-`, `me-`, `start-`), never left/right. Wrap visit numbers in `<VisitNumber>`.
-- Pages poll with `usePoll` and show `<ConnectionBanner>`.
+- Pages poll with `usePoll`. Staff pages show `<ConnectionBanner>`; the patient portal shows `<ConnectionStatus>`. Both use `services/connection.ts`, which trusts server answers and never `navigator.onLine`.
+- No service worker, and no visit data in browser storage. Never say the system works offline.
 - Phones use plain HTTP, so `crypto.randomUUID`, clipboard and similar secure-only browser features are missing. Use `randomUuid()`.
 
 ## Voice and accessibility

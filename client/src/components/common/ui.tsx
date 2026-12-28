@@ -62,9 +62,11 @@ export function Loading({ label }: { label?: string }) {
   );
 }
 
+/** For staff pages. Patients get the more detailed `ConnectionStatus`. */
 export function ConnectionBanner({ queries }: { queries: UseQueryResult<unknown, ApiError>[] }) {
   const { tr, time } = useI18n();
-  const { offline, lastUpdate } = useConnection(queries);
+  const { state, lastUpdate } = useConnection(queries);
+  const offline = state !== 'connected';
   return (
     <div role="status">
       {offline && (

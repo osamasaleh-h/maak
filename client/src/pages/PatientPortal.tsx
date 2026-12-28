@@ -7,15 +7,17 @@ import { SettingsDialog } from '../components/accessibility/SettingsDialog.tsx';
 import { SimpleHome } from '../components/accessibility/SimpleHome.tsx';
 import { SpeakButton } from '../components/accessibility/SpeakButton.tsx';
 import { statusIcons } from '../components/common/StatusPill.tsx';
-import { Brand, Button, ConnectionBanner, Dialog, LanguageToggle, Loading, VisitNumber } from '../components/common/ui.tsx';
+import { Brand, Button, Dialog, LanguageToggle, Loading, VisitNumber } from '../components/common/ui.tsx';
+import { ConnectionStatus } from '../components/patient/ConnectionStatus.tsx';
 import { FeedbackCard } from '../components/patient/FeedbackCard.tsx';
 import { ImmediateHelp, ReportButton, ReportDialog } from '../components/patient/ReportDialog.tsx';
 import { UnconfirmedReport } from '../components/patient/UnconfirmedReport.tsx';
 import { HospitalMap } from '../components/patient/HospitalMap.tsx';
+import { MaybeOld } from '../components/patient/MaybeOld.tsx';
 import { JourneySteps } from '../components/patient/JourneySteps.tsx';
 import { JourneyTimeline, ReportTimeline } from '../components/patient/Timelines.tsx';
 import { DisplaySettingsProvider, EASY, NORMAL, useDisplaySettings } from '../hooks/useDisplaySettings.tsx';
-import { usePoll } from '../hooks/usePoll.ts';
+import { useConnection, usePoll } from '../hooks/usePoll.ts';
 import type { LocationId } from '../../../shared/hospital.ts';
 import { cancelCallAnnouncement } from '../services/speech.ts';
 import { useNotificationVoice, useSpeech } from '../hooks/useSpeech.ts';
@@ -105,6 +107,8 @@ function Portal() {
   const journey = usePoll<JourneyStage[]>(['patient', 'journey'], '/patient/journey', { enabled: ready });
   const reports = usePoll<AlertTimeline[]>(['patient', 'alerts'], '/patient/alerts', { enabled: ready });
   const notifications = usePoll<PatientNotification[]>(['patient', 'notifications'], '/patient/notifications', { enabled: ready });
+  const client = useQueryClient();
+  const connection = useConnection([visit, ...(ready ? [journey, reports, notifications] : [])]);
   useNotificationVoice(notifications.data, settings.voice);
 
   if (visit.error?.code === 'UNAUTHENTICATED') {
@@ -136,6 +140,7 @@ function Portal() {
   };
   // The map needs the height: its whole route should fit on a phone without scrolling.
   const compact = tab === 'map';
+  const stale = connection.state !== 'connected';
   // Only while the call still applies: staff may have moved the visit on since.
   const call = v.status === 'called' ? notifications.data?.find((n) => n.type === 'called' && !n.readAt) : undefined;
 
@@ -165,14 +170,14 @@ function Portal() {
         </button>
         </>)}
       </header>
-      <ConnectionBanner queries={[visit, ...(ready ? [journey, reports, notifications] : [])]} />
+      <ConnectionStatus connection={connection} onRetry={() => client.refetchQueries({ queryKey: ['patient'] })} />
 
       <main className={compact ? 'space-y-3 p-3' : 'space-y-4 p-4'}>
         <UnconfirmedReport reports={reports.data} />
         {tab === 'home' && settings.simple ? (
-          <SimpleHome visit={v} journey={journey.data} latest={reports.data?.[0]} onReport={() => setReporting(true)} onJourney={() => openTab('visit')} onMap={() => openMap()} />
+          <SimpleHome stale={stale} visit={v} journey={journey.data} latest={reports.data?.[0]} onReport={() => setReporting(true)} onJourney={() => openTab('visit')} onMap={() => openMap()} />
         ) : tab === 'home' ? (
-          <Home visit={v} journey={journey.data} latest={reports.data?.[0]} onReport={() => setReporting(true)} onMap={() => openMap()} />
+          <Home stale={stale} visit={v} journey={journey.data} latest={reports.data?.[0]} onReport={() => setReporting(true)} onMap={() => openMap()} />
         ) : tab === 'map' ? (
           <>
             <HospitalMap key={mapRequest.id} visit={v} destination={mapRequest.destination} />
@@ -214,7 +219,7 @@ function CallState({ visit, journey }: { visit: PatientVisit; journey?: JourneyS
   return <p className="flex items-center gap-2 font-medium"><Megaphone aria-hidden size={20} className="shrink-0 rtl:-scale-x-100" /> {text}</p>;
 }
 
-function Home({ visit, journey, latest, onReport, onMap }: { visit: PatientVisit; journey?: JourneyStage[]; latest?: AlertTimeline; onReport: () => void; onMap: () => void }) {
+function Home({ stale, visit, journey, latest, onReport, onMap }: { stale: boolean; visit: PatientVisit; journey?: JourneyStage[]; latest?: AlertTimeline; onReport: () => void; onMap: () => void }) {
   const { tr } = useI18n();
   const { settings } = useDisplaySettings();
   const guide = statusGuide[visit.status];
@@ -230,6 +235,7 @@ function Home({ visit, journey, latest, onReport, onMap }: { visit: PatientVisit
         <div className="flex items-start gap-3 px-4 py-3">
           <Icon aria-hidden size={32} className={`mt-1 shrink-0 ${called ? '' : 'text-teal-deep'}`} />
           <div>
+            {stale && <MaybeOld />}
             <h2 className="text-2xl leading-snug font-bold">{tr(guide.title)}</h2>
             <p>{tr(guide.next)}</p>
           </div>
