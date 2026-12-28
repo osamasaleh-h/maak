@@ -3,8 +3,9 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { callEvents, statusUpdates, visits } from '../shared/schema.ts';
 import type { JourneyStage, StaffVisit } from '../shared/types.ts';
 import { db } from '../server/database/db.ts';
-import { client, newVisit, openPortal, resetDatabase, signIn, type Client } from './helpers.ts';
+import { client, HAYAT, newVisit, openPortal, resetDatabase, signIn, type Client } from './helpers.ts';
 
+const AREA_A = { id: HAYAT.areaA, mapKey: 'waiting-a', name: { ar: 'منطقة الانتظار A', en: 'Waiting Area A' } };
 let nurse: Client;
 beforeEach(async () => {
   await resetDatabase();
@@ -13,8 +14,8 @@ beforeEach(async () => {
 
 describe('creating visits and QR access', () => {
   it('creates a visit with a public number, a separate private token and a QR code', async () => {
-    const created = await newVisit(nurse, { waitingArea: 'A', priority: 3 });
-    expect(created.visit).toMatchObject({ publicVisitNumber: 'ER-101', status: 'waiting', waitingArea: 'A', priority: 3 });
+    const created = await newVisit(nurse, { waitingArea: HAYAT.areaA, priority: 3 });
+    expect(created.visit).toMatchObject({ publicVisitNumber: 'ER-101', status: 'waiting', waitingArea: AREA_A, priority: 3 });
     expect(created.token).toMatch(/^[A-Za-z0-9_-]{43}$/);
     expect(created.qrDataUrl).toMatch(/^data:image\/png;base64,/);
     const [row] = await db.select().from(visits);
@@ -123,11 +124,12 @@ describe('managing visits', () => {
     const notifications = (await patient.get('/api/patient/notifications')).body.data;
     expect(notifications).toHaveLength(1);
     expect(notifications[0]).toMatchObject({ type: 'called', messageAr: 'يرجى التوجه إلى غرفة الفحص رقم 3.', messageEn: 'Please proceed to examination room 3.' });
-    expect((await patient.get('/api/patient/visit')).body.data).toMatchObject({ status: 'called', assignedRoom: 3 });
+    expect((await patient.get('/api/patient/visit')).body.data).toMatchObject({ status: 'called', assignedRoom: { id: 3, mapKey: 'room-3', name: { ar: 'غرفة الفحص 3', en: 'Examination Room 3' } } });
 
     await call(2).expect(200);
     expect(await db.select().from(callEvents)).toHaveLength(2);
-    await call(7).expect(400);
+    await call(7).expect(404);
+    await call(0).expect(400);
   });
 
   it('cannot skip the calling and completion rules through the status endpoint', async () => {
@@ -141,18 +143,18 @@ describe('managing visits', () => {
     const noResponse = (id: number) => nurse.post(`/api/nurse/visits/${id}/no-response`);
 
     it('returns the patient to waiting, clears the room and records it', async () => {
-      const { visit, token } = await newVisit(nurse, { waitingArea: 'A', priority: 3 });
+      const { visit, token } = await newVisit(nurse, { waitingArea: HAYAT.areaA, priority: 3 });
       const patient = await openPortal(token);
       await nurse.post(`/api/nurse/visits/${visit.id}/call`).send({ room: 3 }).expect(200);
       const res = await noResponse(visit.id).expect(200);
       expect(res.body.data).toMatchObject({
-        status: 'waiting', assignedRoom: null, calledAt: null, completedAt: null, waitingArea: 'A', priority: 3, waitingStartedAt: visit.waitingStartedAt,
+        status: 'waiting', assignedRoom: null, calledAt: null, completedAt: null, waitingArea: AREA_A, priority: 3, waitingStartedAt: visit.waitingStartedAt,
       });
 
-      expect((await patient.get('/api/patient/visit')).body.data).toMatchObject({ status: 'waiting', assignedRoom: null, waitingArea: 'A' });
+      expect((await patient.get('/api/patient/visit')).body.data).toMatchObject({ status: 'waiting', assignedRoom: null, waitingArea: AREA_A });
       expect(await journey(patient)).toMatchObject({ waiting: 'current', called: 'upcoming', completed: 'upcoming' });
       const history = (await nurse.get(`/api/nurse/visits/${visit.id}/history`)).body.data;
-      expect(history[0]).toMatchObject({ action: 'visit.no_response', username: 'nurse', details: { room: 3 } });
+      expect(history[0]).toMatchObject({ action: 'visit.no_response', username: 'nurse', details: { roomAr: 'غرفة الفحص 3', roomEn: 'Examination Room 3' } });
       expect((await client().get('/api/public/calls')).body.data.current).toBeNull();
     });
 
@@ -191,14 +193,14 @@ describe('managing visits', () => {
   });
 
   it('searches and filters', async () => {
-    const a = await newVisit(nurse, { waitingArea: 'A' });
-    await newVisit(nurse, { waitingArea: 'B', status: 'registered' });
+    const a = await newVisit(nurse, { waitingArea: HAYAT.areaA });
+    await newVisit(nurse, { waitingArea: HAYAT.areaB, status: 'registered' });
     await nurse.post(`/api/nurse/visits/${a.visit.id}/complete`).expect(200);
     const list = async (query: string) =>
       (await nurse.get(`/api/nurse/visits?${query}`).expect(200)).body.data.visits.map((v: StaffVisit) => v.publicVisitNumber);
     expect(await list('')).toEqual(['ER-102']);
     expect(await list('status=all&search=er-101')).toEqual(['ER-101']);
-    expect(await list('status=all&area=B')).toEqual(['ER-102']);
+    expect(await list('status=all&area=2')).toEqual(['ER-102']);
     expect(await list('status=all&search=%25')).toEqual([]);
     await nurse.get('/api/nurse/visits?status=bad').expect(400);
     await nurse.get('/api/nurse/visits/9999').expect(404);

@@ -4,6 +4,7 @@ import type { PublicCalls, StaffVisit } from '../shared/types.ts';
 import { db } from '../server/database/db.ts';
 import { client, newVisit, openPortal, resetDatabase, signIn, type Client } from './helpers.ts';
 
+const room = (n: number) => ({ ar: `غرفة الفحص ${n}`, en: `Examination Room ${n}` });
 let nurse: Client;
 beforeEach(async () => {
   await resetDatabase();
@@ -24,9 +25,9 @@ describe('public waiting-room display', () => {
     await patient.post('/api/patient/alerts').send({ clientRequestId: crypto.randomUUID() }).expect(201);
     await call(visit.id, 3);
     const data = await calls();
-    expect(Object.keys(data).sort()).toEqual(['current', 'recent', 'serverTime']);
+    expect(Object.keys(data).sort()).toEqual(['current', 'hospital', 'recent', 'serverTime']);
     expect(Object.keys(data.current!).sort()).toEqual(['calledAt', 'id', 'publicVisitNumber', 'room']);
-    expect(data.current).toMatchObject({ publicVisitNumber: 'ER-101', room: 3 });
+    expect(data.current).toMatchObject({ publicVisitNumber: 'ER-101', room: room(3) });
   });
 
   it('moves earlier calls to the history and gives a repeated call a new id', async () => {
@@ -35,11 +36,11 @@ describe('public waiting-room display', () => {
     await call(one.visit.id, 1);
     const first = (await calls()).current!;
     await call(two.visit.id, 2);
-    expect(await calls()).toMatchObject({ current: { publicVisitNumber: 'ER-102' }, recent: [{ publicVisitNumber: 'ER-101', room: 1 }] });
+    expect(await calls()).toMatchObject({ current: { publicVisitNumber: 'ER-102' }, recent: [{ publicVisitNumber: 'ER-101', room: room(1) }] });
 
     await call(one.visit.id, 3);
     const data = await calls();
-    expect(data.current).toMatchObject({ publicVisitNumber: 'ER-101', room: 3 });
+    expect(data.current).toMatchObject({ publicVisitNumber: 'ER-101', room: room(3) });
     expect(data.current!.id).toBeGreaterThan(first.id);
     expect(data.recent.map((c) => c.publicVisitNumber)).toEqual(['ER-102']);
   });

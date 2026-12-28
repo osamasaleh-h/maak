@@ -1,8 +1,9 @@
 import { Megaphone, QrCode, UserRoundX } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
-import { EXAM_ROOMS, SETTABLE_STATUSES } from '../../../../shared/constants.ts';
+import { SETTABLE_STATUSES } from '../../../../shared/constants.ts';
 import type { HistoryEntry, StaffAlert, StaffVisit, VisitAccess } from '../../../../shared/types.ts';
 import { useAction } from '../../hooks/useAction.ts';
+import { useNurseHospital } from '../../hooks/useHospital.ts';
 import { usePoll } from '../../hooks/usePoll.ts';
 import { api } from '../../services/api.ts';
 import { common, errorText, statusLabels } from '../../translations/common.ts';
@@ -11,7 +12,7 @@ import { historyText, nurseText as n } from '../../translations/nurse.ts';
 import { AlertStatusPill, VisitStatusLabel } from '../common/StatusPill.tsx';
 import { Button, Dialog, Loading } from '../common/ui.tsx';
 import { ReportAction, UnacknowledgedLabel } from './AlertsPanel.tsx';
-import { AreaSelect, PrioritySelect } from './dialogs.tsx';
+import { PlaceSelect, PrioritySelect } from './dialogs.tsx';
 
 const Section = ({ title, children }: { title: string; children: ReactNode }) => (
   <section className="border-t border-line py-5">
@@ -23,8 +24,9 @@ const Section = ({ title, children }: { title: string; children: ReactNode }) =>
 type Props = { visitId: number; alerts: StaffAlert[]; onClose: () => void; onCall: (visit: StaffVisit) => void; onAccess: (access: VisitAccess) => void };
 
 export function VisitDrawer({ visitId, alerts, onClose, onCall, onAccess }: Props) {
-  const { tr, time } = useI18n();
+  const { tr, lang, time } = useI18n();
   const { act, busy } = useAction();
+  const hospital = useNurseHospital();
   const [completing, setCompleting] = useState(false);
   const query = usePoll<StaffVisit>(['nurse', 'visit', visitId], `/nurse/visits/${visitId}`);
   const history = usePoll<HistoryEntry[]>(['nurse', 'history', visitId], `/nurse/visits/${visitId}/history`);
@@ -44,8 +46,10 @@ export function VisitDrawer({ visitId, alerts, onClose, onCall, onAccess }: Prop
 
   const describe = (entry: HistoryEntry) => {
     const d = entry.details ?? {};
+    // Names as they were at the time. The oldest entries hold only a number or letter.
+    const placeThen = (kind: 'area' | 'room') => d[lang === 'ar' ? `${kind}Ar` : `${kind}En`] ?? (d[kind] ? tr(common[kind], { [kind]: d[kind] }) : '—');
     const to = entry.action === 'visit.status' ? tr(statusLabels[d.to as StaffVisit['status']]) : (d.to ?? '—');
-    return tr(historyText[entry.action] ?? { ar: entry.action, en: entry.action }, { from: d.from ?? '—', to, area: d.area ?? '—', room: d.room ?? '—' });
+    return tr(historyText[entry.action] ?? { ar: entry.action, en: entry.action }, { from: d.from ?? '—', to, area: placeThen('area'), room: placeThen('room') });
   };
 
   return (
@@ -120,13 +124,10 @@ export function VisitDrawer({ visitId, alerts, onClose, onCall, onAccess }: Prop
           <Section title={tr(n.place)}>
             <div className="grid grid-cols-2 gap-3">
               <label><span className="label">{tr(n.colPlace)}</span>
-                <AreaSelect value={visit.waitingArea} disabled={locked} onChange={(waitingArea) => patch('location', { waitingArea })} />
+                <PlaceSelect places={hospital?.waitingAreas} value={visit.waitingArea?.id ?? null} disabled={locked} onChange={(waitingArea) => patch('location', { waitingArea })} />
               </label>
               <label><span className="label">{tr(n.colRoom)}</span>
-                <select className="field" disabled={locked} value={visit.assignedRoom ?? ''} onChange={(e) => patch('location', { assignedRoom: e.target.value ? Number(e.target.value) : null })}>
-                  <option value="">{tr(n.notSet)}</option>
-                  {EXAM_ROOMS.map((room) => <option key={room} value={room}>{tr(common.room, { room })}</option>)}
-                </select>
+                <PlaceSelect places={hospital?.rooms} value={visit.assignedRoom?.id ?? null} disabled={locked} onChange={(assignedRoom) => patch('location', { assignedRoom })} />
               </label>
             </div>
           </Section>

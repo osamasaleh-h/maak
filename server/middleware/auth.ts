@@ -1,16 +1,16 @@
 import { parseCookie, stringifySetCookie } from 'cookie';
 import type { RequestHandler, Response } from 'express';
 import type { UserRole } from '../../shared/constants.ts';
-import type { StaffUser } from '../../shared/types.ts';
 import { config } from '../config.ts';
 import { findStaffSession } from '../services/auth.service.ts';
 import { findPatientSession } from '../services/access.service.ts';
+import type { Staff } from '../services/hospitals.service.ts';
 import { AppError } from '../utils/errors.ts';
 
 export const STAFF_COOKIE = 'tawari_staff';
 export const PATIENT_COOKIE = 'tawari_patient';
 
-export type StaffLocals = { user: StaffUser };
+export type StaffLocals = { staff: Staff };
 export type PatientLocals = { visitId: number };
 
 export function readCookie(header: string | undefined, name: string): string | undefined {
@@ -24,13 +24,14 @@ export function setSessionCookie(res: Response, name: string, value: string, exp
   );
 }
 
+/** The hospital always comes from the signed-in account, never from anything the client sends. */
 export const requireRole =
-  (role: UserRole): RequestHandler<any, any, any, any, StaffLocals> =>
+  (role: Exclude<UserRole, 'super_admin'>): RequestHandler<any, any, any, any, StaffLocals> =>
   async (req, res, next) => {
-    const user = await findStaffSession(readCookie(req.headers.cookie, STAFF_COOKIE));
-    if (!user) throw new AppError(401, 'UNAUTHENTICATED', 'Sign in required');
-    if (user.role !== role) throw new AppError(403, 'FORBIDDEN', 'Your role cannot do this');
-    res.locals.user = user;
+    const session = await findStaffSession(readCookie(req.headers.cookie, STAFF_COOKIE));
+    if (!session) throw new AppError(401, 'UNAUTHENTICATED', 'Sign in required');
+    if (session.user.role !== role || session.hospitalId === null) throw new AppError(403, 'FORBIDDEN', 'Your role cannot do this');
+    res.locals.staff = { id: session.user.id, hospitalId: session.hospitalId };
     next();
   };
 

@@ -1,42 +1,16 @@
 import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PatientVisit } from '../shared/types.ts';
-import { messages } from '../server/services/notifications.service.ts';
-import { a11yText, notificationClip, statusClip, statusSpeech } from '../client/src/translations/accessibility.ts';
+import { statusClip } from '../client/src/translations/accessibility.ts';
 import type { Lang, Text } from '../client/src/translations/i18n.tsx';
-import { feedbackText as f } from '../client/src/translations/feedback.ts';
-import { routeClip, routeText } from '../client/src/translations/map.ts';
-import { patientText as p } from '../client/src/translations/patient.ts';
+import { routeClip } from '../client/src/translations/map.ts';
+import { recordingScripts as scripts } from '../client/src/translations/recordings.ts';
+import { area, room } from './hospital-fixture.ts';
 
 const trFor = (lang: Lang) => (text: Text, params?: Record<string, string | number>) => text[lang].replace(/\{(\w+)\}/g, (_, k: string) => String(params?.[k]));
 const visit = (change: Partial<PatientVisit>): PatientVisit => ({
   publicVisitNumber: 'ER-101', status: 'waiting', waitingArea: null, assignedRoom: null, registeredAt: '', updatedAt: '', feedbackGiven: false, serverTime: '', ...change,
 });
-
-/** Every recording and the exact words the app shows and speaks for it. */
-export function scripts(lang: Lang): Record<string, string> {
-  const tr = trFor(lang);
-  const all: Record<string, string> = {};
-  const states: Partial<PatientVisit>[] = [
-    { status: 'registered' }, { status: 'assessed' }, { status: 'waiting' }, { status: 'waiting', waitingArea: 'A' }, { status: 'waiting', waitingArea: 'B' },
-    ...[1, 2, 3].map((assignedRoom) => ({ status: 'called' as const, assignedRoom })),
-    { status: 'in_examination' }, { status: 'additional_tests' }, { status: 'completed' },
-  ];
-  for (const state of states) all[statusClip(visit(state), tr)!] = statusSpeech(visit(state), tr);
-  const message = (m: { messageAr: string; messageEn: string }) => (lang === 'ar' ? m.messageAr : m.messageEn);
-  for (const room of [1, 2, 3]) all[notificationClip('called', message(messages.called(room)))!] = message(messages.called(room));
-  all['report-question'] = `${tr(p.confirmTitle)} ${tr(p.confirmBody)}`;
-  all['report-sent'] = `${tr(p.sentTitle)}. ${tr(p.sentBody)}`;
-  all['report-failed'] = `${tr(p.failedTitle)}. ${tr(p.failedBody)}`;
-  all['report-acknowledged'] = message(messages.reportAcknowledged());
-  all['report-reviewed'] = message(messages.reportReviewed());
-  all['report-unconfirmed'] = `${tr(p.unconfirmedTitle)}. ${tr(p.unconfirmedBody)}`;
-  all['feedback-question'] = `${tr(f.title)} ${tr(f.note)}`;
-  all['feedback-thanks'] = tr(f.thanksTitle);
-  for (const area of ['waiting-a', 'waiting-b'] as const) for (const room of ['room-1', 'room-2', 'room-3'] as const) all[routeClip(area, room)!] = routeText(area, room, tr);
-  all.help = tr(a11yText.helpCard);
-  return all;
-}
 
 describe('recording scripts', () => {
   it('has a recording name for every requested status', () => {
@@ -48,9 +22,9 @@ describe('recording scripts', () => {
 
   it('uses no recording when the screen names a place the recording does not', () => {
     const tr = trFor('ar');
-    expect(statusClip(visit({ status: 'in_examination', assignedRoom: 2 }), tr)).toBeUndefined();
-    expect(statusClip(visit({ status: 'registered', waitingArea: 'A' }), tr)).toBeUndefined();
-    expect(statusClip(visit({ status: 'called', waitingArea: 'A' }), tr)).toBeUndefined();
+    expect(statusClip(visit({ status: 'in_examination', assignedRoom: room(2) }), tr)).toBeUndefined();
+    expect(statusClip(visit({ status: 'registered', waitingArea: area(1) }), tr)).toBeUndefined();
+    expect(statusClip(visit({ status: 'called', waitingArea: area(1) }), tr)).toBeUndefined();
     expect(statusClip(visit({ status: 'called' }), tr)).toBeUndefined();
   });
 
@@ -70,6 +44,7 @@ describe('recording scripts', () => {
 });
 
 describe('playing recordings', () => {
+  const HELP = scripts('ar').help!;
   const spoken: string[] = [];
   const played: string[] = [];
   let recordingWorks = true;
@@ -124,7 +99,7 @@ describe('playing recordings', () => {
 
   it('plays the recording first and does not also use the device voice', async () => {
     const { speak } = await loadSpeech();
-    expect(await speak({ text: 'words', lang: 'ar', clip: 'help' })).toBe('done');
+    expect(await speak({ text: HELP, lang: 'ar', clip: 'help' })).toBe('done');
     expect({ played, spoken }).toEqual({ played: ['/audio/ar/help.mp3'], spoken: [] });
   });
 
@@ -139,8 +114,8 @@ describe('playing recordings', () => {
 
   it('lets a second recording replace the first without being stopped by it', async () => {
     const { speak } = await loadSpeech();
-    const first = speak({ text: 'words', lang: 'ar', clip: 'help' });
-    const second = speak({ text: 'words', lang: 'ar', clip: 'help' });
+    const first = speak({ text: HELP, lang: 'ar', clip: 'help' });
+    const second = speak({ text: HELP, lang: 'ar', clip: 'help' });
     let finished = false;
     void second.then(() => { finished = true; });
     expect(await first).toBe('stopped');
@@ -166,7 +141,13 @@ describe('playing recordings', () => {
   it('falls back to the device voice when the recording fails', async () => {
     recordingWorks = false;
     const { speak } = await loadSpeech();
-    expect(await speak({ text: 'words', lang: 'ar', clip: 'help' })).toBe('done');
-    expect({ played, spoken }).toEqual({ played: ['/audio/ar/help.mp3'], spoken: ['words'] });
+    expect(await speak({ text: HELP, lang: 'ar', clip: 'help' })).toBe('done');
+    expect({ played, spoken }).toEqual({ played: ['/audio/ar/help.mp3'], spoken: [HELP] });
+  });
+
+  it('uses the device voice when the words differ from the recording, as after a rename', async () => {
+    const { speak } = await loadSpeech();
+    expect(await speak({ text: `${HELP} 1`, lang: 'ar', clip: 'help' })).toBe('done');
+    expect({ played, spoken }).toEqual({ played: [], spoken: [`${HELP} 1`] });
   });
 });

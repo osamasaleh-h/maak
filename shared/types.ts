@@ -1,4 +1,6 @@
-import type { AlertStatus, NotificationType, UserRole, VisitStatus, WaitingArea } from './constants.ts';
+import type { AlertStatus, NotificationType, UserRole, VisitStatus } from './constants.ts';
+import type { FloorPlanId } from './floor-plans.ts';
+import type { Name } from './naming.ts';
 
 export type ApiSuccess<T> = { data: T };
 export type ApiFailure = { error: { code: ErrorCode; message: string; retryAfterSeconds?: number } };
@@ -21,9 +23,27 @@ export type ErrorCode =
   | 'REPORT_COOLDOWN'
   | 'INVALID_TRANSITION'
   | 'DEMO_DISABLED'
+  | 'PLACE_INACTIVE'
+  | 'HOSPITAL_INACTIVE'
   | 'INTERNAL';
 
-export type StaffUser = { id: number; username: string; role: UserRole };
+/** `hospital` is null only for super administrators. */
+export type StaffUser = { id: number; username: string; role: UserRole; hospital: { code: string; name: Name } | null };
+
+/** A room or waiting area with its current name. `mapKey` is null when it is not on the floor plan. */
+export type Place = { id: number; mapKey: string | null; name: Name };
+export type HospitalPlace = Place & { active: boolean };
+
+/** What nurses and patients of one hospital may know about it. */
+export type HospitalInfo = {
+  code: string;
+  name: Name;
+  floorPlan: FloorPlanId;
+  rooms: HospitalPlace[];
+  waitingAreas: HospitalPlace[];
+  /** How to reach staff, as written by the administrator. */
+  contact: Name;
+};
 
 /** Everything staff see about a visit. */
 export type StaffVisit = {
@@ -31,8 +51,8 @@ export type StaffVisit = {
   publicVisitNumber: string;
   status: VisitStatus;
   priority: number | null;
-  waitingArea: WaitingArea | null;
-  assignedRoom: number | null;
+  waitingArea: Place | null;
+  assignedRoom: Place | null;
   registeredAt: string;
   waitingStartedAt: string | null;
   calledAt: string | null;
@@ -75,8 +95,8 @@ export type AlertTimeline = {
 export type StaffAlert = AlertTimeline & {
   visitId: number;
   publicVisitNumber: string;
-  waitingArea: WaitingArea | null;
-  assignedRoom: number | null;
+  waitingArea: Place | null;
+  assignedRoom: Place | null;
   acknowledgedBy: string | null;
   reviewedBy: string | null;
 };
@@ -94,8 +114,8 @@ export type HistoryEntry = {
 export type PatientVisit = {
   publicVisitNumber: string;
   status: VisitStatus;
-  waitingArea: WaitingArea | null;
-  assignedRoom: number | null;
+  waitingArea: Place | null;
+  assignedRoom: Place | null;
   registeredAt: string;
   updatedAt: string;
   feedbackGiven: boolean;
@@ -134,5 +154,5 @@ export type Analytics = {
 };
 
 /** Shown on the public waiting-room screen. Nothing else about a visit may be added here. */
-export type PublicCall = { id: number; publicVisitNumber: string; room: number; calledAt: string };
-export type PublicCalls = { current: PublicCall | null; recent: PublicCall[]; serverTime: string };
+export type PublicCall = { id: number; publicVisitNumber: string; room: Name; calledAt: string };
+export type PublicCalls = { hospital: Name; current: PublicCall | null; recent: PublicCall[]; serverTime: string };

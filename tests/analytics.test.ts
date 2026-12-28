@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { alerts, feedback, visits } from '../shared/schema.ts';
 import type { Analytics, VisitList } from '../shared/types.ts';
 import { db } from '../server/database/db.ts';
-import { client, newVisit, openPortal, resetDatabase, signIn, type Client } from './helpers.ts';
+import { client, HAYAT, newVisit, openPortal, resetDatabase, signIn, type Client } from './helpers.ts';
 
 let admin: Client;
 beforeEach(async () => {
@@ -17,7 +17,7 @@ const start = new Date('2026-03-01T09:15:00');
 const after = (minutes: number) => new Date(start.getTime() + minutes * 60_000);
 let next = 1;
 async function visit(values: Partial<typeof visits.$inferInsert>) {
-  const [row] = await db.insert(visits).values({ publicVisitNumber: `T-${next++}`, tokenExpiry: start, registeredAt: start, ...values }).returning({ id: visits.id });
+  const [row] = await db.insert(visits).values({ hospitalId: HAYAT.id, publicVisitNumber: `T-${next++}`, tokenExpiry: start, registeredAt: start, ...values }).returning({ id: visits.id });
   return row!.id;
 }
 const report = (visitId: number, values: Partial<typeof alerts.$inferInsert>) =>
@@ -110,8 +110,11 @@ describe('seeded history', () => {
 
   it('has every past visit in a believable order, finished before today', async () => {
     await admin.post('/api/admin/demo-reset').expect(200);
+    // Compared with the start of today: a visit that began two evenings ago can end early yesterday.
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
     const { rows } = await db.execute(sql`select count(*)::int as n from visits where public_visit_number < 'ER-101'
-      and registered_at < waiting_started_at and waiting_started_at < called_at and called_at < completed_at and completed_at < now() - interval '1 day'`);
+      and registered_at < waiting_started_at and waiting_started_at < called_at and called_at < completed_at and completed_at < ${today.toISOString()}::timestamptz`);
     expect(rows).toEqual([{ n: 60 }]);
   });
 });

@@ -18,7 +18,8 @@
     "db:down": "docker compose down",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx scripts/migrate.ts",
-    "db:seed": "tsx scripts/seed.ts"
+    "db:seed": "tsx scripts/seed.ts",
+    "db:add-hospitals": "tsx scripts/add-hospitals.ts"
   },
   "dependencies": {
     "@fontsource/ibm-plex-sans-arabic": "^6.0.0",

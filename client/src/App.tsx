@@ -27,6 +27,7 @@ export function App() {
         <Route path="/nurse" element={<NurseDashboard />} />
         <Route path="/admin" element={<AdminDashboard />} />
         <Route path="/display" element={<PublicDisplay />} />
+        <Route path="/display/:code" element={<PublicDisplay />} />
         <Route path="/patient" element={<PatientPortal />} />
         <Route path="/patient/:token" element={<PatientAccess />} />
         <Route path="*" element={<NotFound />} />

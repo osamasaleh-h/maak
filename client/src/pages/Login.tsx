@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import type { StaffUser } from '../../../shared/types.ts';
+import { STAFF_HOME } from '../components/common/StaffShell.tsx';
 import { Brand, Button, LanguageToggle } from '../components/common/ui.tsx';
 import { api, ApiError } from '../services/api.ts';
 import { common, errorText } from '../translations/common.ts';
@@ -15,8 +16,10 @@ export function Login() {
   const login = useMutation({
     mutationFn: (body: { username: string; password: string }) => api.post<StaffUser>('/auth/login', body),
     onSuccess: (user) => {
+      // Nothing from the previous account may stay on screen, which may belong to another hospital.
+      client.clear();
       client.setQueryData(['staff', 'me'], user);
-      void navigate(user.role === 'admin' ? '/admin' : '/nurse', { replace: true });
+      void navigate(STAFF_HOME[user.role], { replace: true });
     },
   });
   const submit = (event: FormEvent<HTMLFormElement>) => {
@@ -33,7 +36,6 @@ export function Login() {
         <LanguageToggle />
       </header>
       <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center px-5 pb-24">
-        <p className="text-muted">{tr(common.hospital)}</p>
         <h1 className="mb-6 text-2xl font-bold">{tr(staffText.loginTitle)}</h1>
         <form onSubmit={submit} className="space-y-4">
           <label className="block">

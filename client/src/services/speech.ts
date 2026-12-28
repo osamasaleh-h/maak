@@ -1,6 +1,7 @@
 import type { Lang } from '../translations/i18n.tsx';
+import { recordingScripts } from '../translations/recordings.ts';
 
-/** `clip` names an optional recording in public/audio/<lang>/. It plays instead of the device voice, so it must say exactly `text`. */
+/** `clip` names an optional recording in public/audio/<lang>/. It plays instead of the device voice, but only when it says exactly `text`. */
 export type Utterance = { text: string; lang: Lang; clip?: string };
 export type SpeechOutcome = 'done' | 'stopped' | 'no-voice' | 'unsupported' | 'failed';
 type Voice = Pick<SpeechSynthesisVoice, 'lang' | 'localService' | 'name'>;
@@ -18,7 +19,7 @@ export function pickVoice<V extends Voice>(voices: readonly V[], lang: Lang): V 
 /** Arabic voices stumble over Latin letters, so they are spelled the way people say them. */
 export function toSpoken(text: string, lang: Lang): string {
   if (lang === 'en') return text.replace(/\bER-(\d+)/g, 'E R $1');
-  return text.replace(/ER-(\d+)/g, 'إي آر $1').replace(/\bA\b/g, 'إيه').replace(/\bB\b/g, 'بي');
+  return text.replace(/ER-(\d+)/g, 'إي آر $1').replace(/\bA\b/g, 'إيه').replace(/\bB\b/g, 'بي').replace(/\bC\b/g, 'سي');
 }
 
 declare const __RECORDINGS__: string[] | undefined;
@@ -47,10 +48,10 @@ export const subscribeSpeaking = (listener: () => void) => {
 };
 export const isSpeaking = () => speaking;
 
-/** The recording for this message, if one was present when the site was built. */
-function recordingFor({ lang, clip }: Utterance): string | null {
+/** The recording for this message, if one was present when the site was built and it says exactly these words. */
+function recordingFor({ text, lang, clip }: Utterance): string | null {
   const file = `${lang}/${clip}.mp3`;
-  return clip && recordings.has(file) ? `/audio/${file}` : null;
+  return clip && recordings.has(file) && recordingScripts(lang)[clip] === text ? `/audio/${file}` : null;
 }
 
 function playClip(source: string): Promise<boolean> {

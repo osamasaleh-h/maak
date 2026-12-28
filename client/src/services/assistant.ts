@@ -1,4 +1,6 @@
-import { HOSPITAL_LOCATIONS, type LocationId } from '../../../shared/hospital.ts';
+import type { LocationId } from '../../../shared/hospital.ts';
+import { splitName } from '../../../shared/naming.ts';
+import type { Guide, KnownPlace } from './hospital.ts';
 
 export type Topic = 'stage' | 'place' | 'called' | 'locations' | 'contact' | 'order' | 'medical';
 export type Match = { topic: Topic | 'unknown' } | { topic: 'location'; id: LocationId };
@@ -26,20 +28,32 @@ const MEDICAL = [
 ];
 
 const WHERE = /(^| )(وين|اين|فين|كيف|طريق|مكان|موقع)( |$)|\b(where|way|directions?|find|get to|go to|location)\b/;
-const NAMES: Record<LocationId, RegExp> = {
+/** Other words for the fixed places. Rooms and waiting areas are recognised by the names staff gave them. */
+const NAMES: Partial<Record<LocationId, RegExp>> = {
   entrance: /مدخل|\bentrance\b/,
   reception: /استقبال|\breception\b/,
   assessment: /تقييم|\bassessment\b/,
-  'waiting-a': /انتظار (a|ا|ايه)( |$)|\b(waiting )?area a\b/,
-  'waiting-b': /انتظار (b|ب|بي)( |$)|\b(waiting )?area b\b/,
-  'room-1': /غرفه (ال)?(فحص )?(رقم )?1( |$)|\broom (number )?1\b/,
-  'room-2': /غرفه (ال)?(فحص )?(رقم )?2( |$)|\broom (number )?2\b/,
-  'room-3': /غرفه (ال)?(فحص )?(رقم )?3( |$)|\broom (number )?3\b/,
   radiology: /اشعه|\b(radiology|x ?ray)\b/,
   laboratory: /مختبر|\blab(oratory)?\b/,
   restrooms: /حمام|دورات المياه|دوره المياه|تواليت|\b(restrooms?|toilets?|bathrooms?|washroom)\b/,
   exit: /مخرج|\bexit\b/,
 };
+
+/** How people write the letter at the end of a room or area name. */
+const LETTERS: Record<string, string> = { a: 'a|ا|ايه', b: 'b|ب|بي', c: 'c|ج|سي' };
+
+/** 2 when the question contains the whole name, 1 for a shorter way of saying it, 0 for no match. */
+function nameMatch(text: string, { id, kind, name }: KnownPlace, onlyOfKind: boolean): 0 | 1 | 2 {
+  if ([name.ar, name.en].some((n) => ` ${text} `.includes(` ${normalise(n)} `))) return 2;
+  if (kind === 'other') return NAMES[id]?.test(text) ? 1 : 0;
+  const mark = splitName(name)?.mark.toLowerCase();
+  if (mark) {
+    const said = LETTERS[mark] ?? mark;
+    const short = kind === 'room' ? `غرفه (ال)?(فحص )?(رقم )?(${said})( |$)|\\broom (number )?${mark}\\b` : `انتظار (${said})( |$)|\\b(waiting )?area ${mark}\\b`;
+    return new RegExp(short).test(text) ? 1 : 0;
+  }
+  return kind === 'area' && onlyOfKind && /(صاله|منطقه|غرفه) الانتظار|\bwaiting (hall|area|room)\b/.test(text) ? 1 : 0;
+}
 
 /** First match wins, so the more specific questions come first. */
 const PATTERNS: readonly [Topic, RegExp][] = [
@@ -52,16 +66,21 @@ const PATTERNS: readonly [Topic, RegExp][] = [
 ];
 
 /** Runs on the phone only. The text is compared with word lists and then forgotten: never sent, stored or logged. */
-export function matchQuestion(question: string): Match {
+export function matchQuestion(question: string, { places }: Pick<Guide, 'places'>): Match {
   const text = normalise(question);
   if (!text) return { topic: 'unknown' };
   // Nurses are staff, but their Arabic name contains the word for illness.
   const withoutNurses = text.replace(/ممرض|تمريض/g, ' ');
   if (MEDICAL.some((pattern) => pattern.test(withoutNurses))) return { topic: 'medical' };
 
-  const named = HOSPITAL_LOCATIONS.filter(({ id }) => NAMES[id].test(text));
+  const oneArea = places.filter((p) => p.kind === 'area').length === 1;
+  const scored = places.map((place) => ({ place, score: nameMatch(text, place, oneArea) })).filter(({ score }) => score > 0);
+  // A whole name beats a short one: "Trauma Room 1" is not "Examination Room 1".
+  const best = Math.max(0, ...scored.map(({ score }) => score));
+  const named = scored.filter(({ score }) => score === best).map(({ place }) => place);
+  const onlyTheName = named.some(({ name }) => [name.ar, name.en].some((n) => normalise(n) === text));
   // "Do I need radiology?" names a place without asking the way, so it is left to staff.
-  if (named.length === 1 && (WHERE.test(text) || text.split(' ').length <= 1 + Number(/\d|(^| )[ab]$/.test(text)) * 2)) return { topic: 'location', id: named[0]!.id };
+  if (named.length === 1 && (WHERE.test(text) || onlyTheName || text.split(' ').length <= 1 + Number(/\d|(^| )[abc]$/.test(text)) * 2)) return { topic: 'location', id: named[0]!.id };
   if (named.length > 0 && !WHERE.test(text) && !PATTERNS[0]![1].test(text)) return { topic: 'unknown' };
   return { topic: PATTERNS.find(([, pattern]) => pattern.test(text))?.[0] ?? 'unknown' };
 }

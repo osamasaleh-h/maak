@@ -8,7 +8,8 @@ import { db } from '../database/db.ts';
 import { randomToken, sha256 } from '../utils/crypto.ts';
 import { AppError } from '../utils/errors.ts';
 import { audit } from './audit.service.ts';
-import { getStaffVisit, lockVisit } from './visits.service.ts';
+import type { Staff } from './hospitals.service.ts';
+import { getStaffVisit, lockStaffVisit } from './visits.service.ts';
 
 export function newAccessToken() {
   const token = randomToken();
@@ -16,10 +17,10 @@ export function newAccessToken() {
 }
 
 /** The raw token leaves the server only here, once. Only its hash is stored. */
-export async function describeAccess(visitId: number, token: string, expiry: Date): Promise<VisitAccess> {
+export async function describeAccess(hospitalId: number, visitId: number, token: string, expiry: Date): Promise<VisitAccess> {
   const patientUrl = `${appBaseUrl()}/patient/${token}`;
   return {
-    visit: await getStaffVisit(visitId),
+    visit: await getStaffVisit(hospitalId, visitId),
     patientUrl,
     qrDataUrl: await QRCode.toDataURL(patientUrl, { width: 640, margin: 2, errorCorrectionLevel: 'M' }),
     expiresAt: expiry.toISOString(),
@@ -27,23 +28,23 @@ export async function describeAccess(visitId: number, token: string, expiry: Dat
 }
 
 /** Replaces the QR code and signs out every device that used the old one. */
-export async function regenerateToken(visitId: number, userId: number): Promise<VisitAccess> {
+export async function regenerateToken(staff: Staff, visitId: number): Promise<VisitAccess> {
   const { token, ...columns } = newAccessToken();
   await db.transaction(async (tx) => {
-    await lockVisit(tx, visitId);
+    await lockStaffVisit(tx, staff, visitId);
     await tx.update(visits).set(columns).where(eq(visits.id, visitId));
     await tx.delete(patientSessions).where(eq(patientSessions.visitId, visitId));
-    await audit(tx, { userId, visitId, action: 'access.regenerated', entityType: 'visit', entityId: visitId });
+    await audit(tx, { userId: staff.id, visitId, action: 'access.regenerated', entityType: 'visit', entityId: visitId });
   });
-  return describeAccess(visitId, token, columns.tokenExpiry);
+  return describeAccess(staff.hospitalId, visitId, token, columns.tokenExpiry);
 }
 
-export async function revokeToken(visitId: number, userId: number) {
+export async function revokeToken(staff: Staff, visitId: number) {
   await db.transaction(async (tx) => {
-    await lockVisit(tx, visitId);
+    await lockStaffVisit(tx, staff, visitId);
     await tx.update(visits).set({ accessTokenHash: null }).where(eq(visits.id, visitId));
     await tx.delete(patientSessions).where(eq(patientSessions.visitId, visitId));
-    await audit(tx, { userId, visitId, action: 'access.revoked', entityType: 'visit', entityId: visitId });
+    await audit(tx, { userId: staff.id, visitId, action: 'access.revoked', entityType: 'visit', entityId: visitId });
   });
 }
 

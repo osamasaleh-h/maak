@@ -1,5 +1,8 @@
 import { Maximize, Volume2, WifiOff } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { useParams } from 'react-router';
+import { DEFAULT_HOSPITAL_CODE } from '../../../shared/constants.ts';
+import { splitName, type Name } from '../../../shared/naming.ts';
 import type { PublicCall, PublicCalls } from '../../../shared/types.ts';
 import { Brand, LanguageToggle, VisitNumber } from '../components/common/ui.tsx';
 import { useConnection, useNow, usePoll } from '../hooks/usePoll.ts';
@@ -58,9 +61,26 @@ function useAnnouncer(data: PublicCalls | undefined) {
   return { enabled, enable, missing };
 }
 
+/** One screen per hospital. /display without a code stays with the first hospital. */
 export function PublicDisplay() {
+  const code = (useParams().code ?? DEFAULT_HOSPITAL_CODE).toLowerCase();
+  // A new key per hospital, so calls of one are never left on the screen of another.
+  return <Display key={code} code={code} />;
+}
+
+function UnknownDisplay() {
+  return (
+    <main className="grid min-h-dvh place-content-center justify-items-center gap-6 bg-navy p-6 text-center text-white">
+      <Brand light className="h-20" />
+      <h1 className="text-3xl font-bold"><Both text={d.unknownTitle} /></h1>
+      <p className="text-xl"><Both text={d.unknownBody} /></p>
+    </main>
+  );
+}
+
+function Display({ code }: { code: string }) {
   const { tr, time } = useI18n();
-  const query = usePoll<PublicCalls>(['public', 'calls'], '/public/calls', { background: true });
+  const query = usePoll<PublicCalls>(['public', 'calls', code], `/public/calls/${encodeURIComponent(code)}`, { background: true });
   const { state, lastUpdate } = useConnection([query]);
   const offline = state !== 'connected';
   const now = useNow(1_000);
@@ -77,6 +97,7 @@ export function PublicDisplay() {
     return () => document.removeEventListener('visibilitychange', wake);
   }, []);
 
+  if (query.error?.code === 'NOT_FOUND') return <UnknownDisplay />;
   const current = query.data?.current ?? null;
   const recent = query.data?.recent ?? [];
   const control = 'inline-flex h-12 items-center gap-2 rounded-lg px-4 font-semibold';
@@ -84,7 +105,7 @@ export function PublicDisplay() {
     <div className="flex min-h-dvh flex-col bg-navy text-white">
       <header className="flex flex-wrap items-center gap-x-6 gap-y-2 px-[2.5vw] py-4">
         <Brand light className="h-14" />
-        <p className="text-white/80">{tr(common.hospital)}</p>
+        <p className="text-white/80">{query.data && tr(query.data.hospital)}</p>
         <div className="ms-auto flex flex-wrap items-center gap-2">
           {enabled ? (
             <p role="status" className={control}><Volume2 aria-hidden size={20} /> {tr(d.audioOn)}</p>
@@ -119,9 +140,7 @@ export function PublicDisplay() {
             {recent.map((call) => (
               <li key={call.id} className="flex items-center justify-between gap-4 py-[0.9vw] text-[clamp(1.5rem,2.6vw,3.5rem)] font-bold">
                 <VisitNumber>{call.publicVisitNumber}</VisitNumber>
-                <span className="flex items-baseline gap-3">
-                  <span className="text-[0.5em] font-medium text-white/80">{tr(d.room)}</span> {call.room}
-                </span>
+                <EarlierRoom name={call.room} />
               </li>
             ))}
           </ul>
@@ -144,17 +163,30 @@ export function PublicDisplay() {
   );
 }
 
+function EarlierRoom({ name }: { name: Name }) {
+  const { tr } = useI18n();
+  const split = splitName(name);
+  if (!split) return <span className="text-end text-[0.55em]">{tr(name)}</span>;
+  return (
+    <span className="flex items-baseline gap-3">
+      <span className="text-[0.5em] font-medium text-white/80">{tr(split.label)}</span> {split.mark}
+    </span>
+  );
+}
+
 function CurrentCall({ call }: { call: PublicCall }) {
+  const split = splitName(call.room);
+  const label = split?.label ?? call.room;
   return (
     <div className="call-enter flex flex-col items-center gap-[1.5vw] text-center">
       <Both text={d.proceed} className="text-[clamp(1.3rem,2.6vw,3.4rem)] font-semibold" />
       <VisitNumber className="text-[clamp(4rem,13vw,17rem)] leading-none font-bold">{call.publicVisitNumber}</VisitNumber>
       <div className="flex items-center gap-[2.5vw] rounded-3xl bg-white px-[3vw] py-[1.5vw] text-navy">
-        <span className="flex flex-col text-[clamp(1.2rem,2.4vw,3.2rem)] leading-tight font-bold">
-          <span lang="ar">{d.room.ar}</span>
-          <span lang="en" dir="ltr">{d.room.en}</span>
+        <span className={`flex flex-col leading-tight font-bold ${split ? 'text-[clamp(1.2rem,2.4vw,3.2rem)]' : 'gap-[0.5vw] text-[clamp(1.8rem,4vw,5.5rem)]'}`}>
+          <span lang="ar">{label.ar}</span>
+          <span lang="en" dir="ltr">{label.en}</span>
         </span>
-        <span className="text-[clamp(4rem,10vw,13rem)] leading-none font-bold text-teal-deep">{call.room}</span>
+        {split && <span className="text-[clamp(4rem,10vw,13rem)] leading-none font-bold text-teal-deep">{split.mark}</span>}
       </div>
     </div>
   );

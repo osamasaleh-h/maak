@@ -1,31 +1,11 @@
 import { and, desc, eq, isNull, lte, sql } from 'drizzle-orm';
-import type { NotificationType, WaitingArea } from '../../shared/constants.ts';
+import type { NotificationType } from '../../shared/constants.ts';
 import { notifications } from '../../shared/schema.ts';
 import type { PatientNotification } from '../../shared/types.ts';
 import { db, type Tx } from '../database/db.ts';
 import { notFound } from '../utils/errors.ts';
 
-type Message = { messageAr: string; messageEn: string };
-export const messages = {
-  called: (room: number): Message => ({
-    messageAr: `يرجى التوجه إلى غرفة الفحص رقم ${room}.`,
-    messageEn: `Please proceed to examination room ${room}.`,
-  }),
-  areaChanged: (area: WaitingArea): Message => ({
-    messageAr: `تم تغيير مكان انتظارك إلى منطقة الانتظار ${area}.`,
-    messageEn: `Your waiting place is now Waiting Area ${area}.`,
-  }),
-  reportAcknowledged: (): Message => ({
-    messageAr: 'أكّد الطاقم استلام بلاغك. هذا التأكيد ليس تقييمًا طبيًا.',
-    messageEn: 'Staff confirmed they received your report. This is not a medical assessment.',
-  }),
-  reportReviewed: (): Message => ({
-    messageAr: 'سجّل أحد أفراد الطاقم أن بلاغك تمت مراجعته.',
-    messageEn: 'A staff member marked your report as reviewed.',
-  }),
-};
-
-export async function notify(tx: Tx, visitId: number, notificationType: NotificationType, message: Message) {
+export async function notify(tx: Tx, visitId: number, notificationType: NotificationType, message: { messageAr: string; messageEn: string }) {
   await tx.insert(notifications).values({ visitId, notificationType, ...message });
 }
 

@@ -1,10 +1,11 @@
 import { ChevronDown, Map as MapIcon } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { HOSPITAL_LOCATIONS, type LocationId } from '../../../../shared/hospital.ts';
+import type { LocationId } from '../../../../shared/hospital.ts';
 import type { PatientVisit } from '../../../../shared/types.ts';
 import { useDisplaySettings } from '../../hooks/useDisplaySettings.tsx';
 import { useSpeech } from '../../hooks/useSpeech.ts';
 import { matchQuestion, TOPICS, type Match } from '../../services/assistant.ts';
+import type { Guide } from '../../services/hospital.ts';
 import { answerFor, assistantText as t, questions, type Answer } from '../../translations/assistant.ts';
 import { useI18n } from '../../translations/i18n.tsx';
 import { SpeakButton } from '../accessibility/SpeakButton.tsx';
@@ -12,10 +13,10 @@ import { Button } from '../common/ui.tsx';
 import { MaybeOld } from './MaybeOld.tsx';
 import { ReportButton } from './ReportDialog.tsx';
 
-type Props = { visit: PatientVisit; stale: boolean; onMap: (destination: LocationId) => void; onReport: () => void };
+type Props = { visit: PatientVisit; guide: Guide; stale: boolean; onMap: (destination: LocationId) => void; onReport: () => void };
 
 /** Fixed answers about the visit. Everything happens on this page: no request is made and nothing is kept. */
-export function Assistant({ visit, stale, onMap, onReport }: Props) {
+export function Assistant({ visit, guide, stale, onMap, onReport }: Props) {
   const { tr } = useI18n();
   const { settings } = useDisplaySettings();
   const { say, stop } = useSpeech();
@@ -29,18 +30,18 @@ export function Assistant({ visit, stale, onMap, onReport }: Props) {
 
   const show = (match: Match, typed: boolean) => {
     setShown({ match, typed });
-    const { text, clip } = answerFor(match, visit, tr);
+    const { text, clip } = answerFor(match, visit, guide, tr);
     if (settings.voice) void say(text, clip);
   };
   const ask = (event: FormEvent) => {
     event.preventDefault();
     if (!draft.trim()) return;
-    show(matchQuestion(draft), true);
+    show(matchQuestion(draft, guide), true);
     setDraft('');
     // Closes the phone keyboard, which would cover the answer.
     (document.activeElement as HTMLElement | null)?.blur();
   };
-  const answer = shown && <AnswerCard answer={answerFor(shown.match, visit, tr)} stale={stale} onMap={onMap} onReport={onReport} />;
+  const answer = shown && <AnswerCard guide={guide} answer={answerFor(shown.match, visit, guide, tr)} stale={stale} onMap={onMap} onReport={onReport} />;
 
   return (
     <>
@@ -84,7 +85,7 @@ export function Assistant({ visit, stale, onMap, onReport }: Props) {
   );
 }
 
-function AnswerCard({ answer, stale, onMap, onReport }: { answer: Answer; stale: boolean; onMap: Props['onMap']; onReport: () => void }) {
+function AnswerCard({ guide, answer, stale, onMap, onReport }: { guide: Guide; answer: Answer; stale: boolean; onMap: Props['onMap']; onReport: () => void }) {
   const { tr } = useI18n();
   return (
     <div className="space-y-3">
@@ -94,7 +95,7 @@ function AnswerCard({ answer, stale, onMap, onReport }: { answer: Answer; stale:
       {answer.goTo && <Button size="lg" className="w-full" onClick={() => onMap(answer.goTo!)}><MapIcon aria-hidden size={22} /> {tr(t.showOnMap)}</Button>}
       {answer.places && (
         <ul className="grid grid-cols-2 gap-2">
-          {HOSPITAL_LOCATIONS.map(({ id, name }) => (
+          {guide.places.filter((place) => place.onMap).map(({ id, name }) => (
             <li key={id}><button type="button" onClick={() => onMap(id)} className="min-h-14 w-full rounded-lg border-2 border-line bg-white px-2 py-1 font-semibold hover:bg-surface">{tr(name)}</button></li>
           ))}
         </ul>

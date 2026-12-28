@@ -1,8 +1,8 @@
 import { z } from 'zod';
-import { EXAM_ROOMS, FEEDBACK_CATEGORIES, INITIAL_STATUSES, SETTABLE_STATUSES, VISIT_STATUSES, WAITING_AREAS } from './constants.ts';
+import { FEEDBACK_CATEGORIES, INITIAL_STATUSES, SETTABLE_STATUSES, VISIT_STATUSES } from './constants.ts';
 
-const waitingArea = z.enum(WAITING_AREAS);
-const room = z.number().int().min(1).max(EXAM_ROOMS.length);
+/** Whether the place exists, is open and belongs to the hospital is checked against the database. */
+const placeId = z.number().int().positive().max(2_147_483_647);
 const priority = z.number().int().min(1).max(5).nullable();
 
 export const loginSchema = z.object({
@@ -12,22 +12,23 @@ export const loginSchema = z.object({
 
 export const createVisitSchema = z.object({
   status: z.enum(INITIAL_STATUSES).default('waiting'),
-  waitingArea: waitingArea.nullable().default(null),
+  waitingArea: placeId.nullable().default(null),
   priority: priority.default(null),
 });
 
 export const listVisitsSchema = z.object({
   search: z.string().trim().max(20).optional(),
   status: z.enum(['active', 'all', ...VISIT_STATUSES]).default('active'),
-  area: waitingArea.optional(),
+  area: z.coerce.number().pipe(placeId).optional(),
 });
 
 export const updateStatusSchema = z.object({ status: z.enum(SETTABLE_STATUSES) });
 export const updatePrioritySchema = z.object({ priority });
 export const updateLocationSchema = z
-  .object({ waitingArea: waitingArea.nullable().optional(), assignedRoom: room.nullable().optional() })
+  .object({ waitingArea: placeId.nullable().optional(), assignedRoom: placeId.nullable().optional() })
   .refine((v) => v.waitingArea !== undefined || v.assignedRoom !== undefined, 'Nothing to update');
-export const callSchema = z.object({ room });
+export const callSchema = z.object({ room: placeId });
+export const hospitalCodeSchema = z.object({ code: z.string().toLowerCase().regex(/^[a-z0-9-]{2,20}$/) });
 
 export const patientAccessSchema = z.object({ token: z.string().regex(/^[A-Za-z0-9_-]{43}$/) });
 export const submitAlertSchema = z.object({ clientRequestId: z.uuid() });

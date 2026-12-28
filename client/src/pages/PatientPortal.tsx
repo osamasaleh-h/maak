@@ -2,7 +2,9 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Accessibility, Bell, House, Map as MapIcon, MapPin, Megaphone, MessageCircleQuestionMark, QrCode, Route as RouteIcon, Settings2, TriangleAlert, type LucideIcon } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useNavigate, useParams } from 'react-router';
-import type { AlertTimeline, JourneyStage, PatientNotification, PatientVisit } from '../../../shared/types.ts';
+import { callText } from '../../../shared/messages.ts';
+import { keepTogether, splitName } from '../../../shared/naming.ts';
+import type { AlertTimeline, JourneyStage, PatientNotification, PatientVisit, Place } from '../../../shared/types.ts';
 import { SettingsDialog } from '../components/accessibility/SettingsDialog.tsx';
 import { SimpleHome } from '../components/accessibility/SimpleHome.tsx';
 import { SpeakButton } from '../components/accessibility/SpeakButton.tsx';
@@ -18,6 +20,7 @@ import { MaybeOld } from '../components/patient/MaybeOld.tsx';
 import { JourneySteps } from '../components/patient/JourneySteps.tsx';
 import { JourneyTimeline, ReportTimeline } from '../components/patient/Timelines.tsx';
 import { DisplaySettingsProvider, EASY, NORMAL, useDisplaySettings } from '../hooks/useDisplaySettings.tsx';
+import { usePatientHospital } from '../hooks/useHospital.ts';
 import { useConnection, usePoll } from '../hooks/usePoll.ts';
 import type { LocationId } from '../../../shared/hospital.ts';
 import { cancelCallAnnouncement } from '../services/speech.ts';
@@ -110,8 +113,9 @@ function Portal() {
   const journey = usePoll<JourneyStage[]>(['patient', 'journey'], '/patient/journey', { enabled: ready });
   const reports = usePoll<AlertTimeline[]>(['patient', 'alerts'], '/patient/alerts', { enabled: ready });
   const notifications = usePoll<PatientNotification[]>(['patient', 'notifications'], '/patient/notifications', { enabled: ready });
+  const { query: hospital, guide } = usePatientHospital(ready);
   const client = useQueryClient();
-  const connection = useConnection([visit, ...(ready ? [journey, reports, notifications] : [])]);
+  const connection = useConnection([visit, ...(ready ? [journey, reports, notifications, hospital] : [])]);
   useNotificationVoice(notifications.data, settings.voice);
 
   if (visit.error?.code === 'UNAUTHENTICATED') {
@@ -169,7 +173,7 @@ function Portal() {
             <p className="text-white/80">{tr(p.visitNumber)}</p>
             <h1><VisitNumber className="text-4xl font-bold">{v.publicVisitNumber}</VisitNumber></h1>
           </div>
-          <p className="text-end text-sm text-white/80">{tr(common.hospital)}</p>
+          <p className="text-end text-sm text-white/80">{hospital.data && tr(hospital.data.name)}</p>
         </div>
         )}
         {tab !== 'map' && (
@@ -188,12 +192,12 @@ function Portal() {
           <Home stale={stale} visit={v} journey={journey.data} latest={reports.data?.[0]} onReport={() => setReporting(true)} onMap={() => openMap()} />
         ) : tab === 'map' ? (
           <>
-            <HospitalMap key={mapRequest.id} visit={v} destination={mapRequest.destination} />
+            {guide ? <HospitalMap key={mapRequest.id} plan={guide.plan} visit={v} destination={mapRequest.destination} /> : <Loading />}
             {v.status !== 'completed' && <ImmediateHelp />}
           </>
         ) : tab === 'questions' ? (
           <>
-            <Assistant visit={v} stale={stale} onMap={openMap} onReport={() => setReporting(true)} />
+            {guide ? <Assistant visit={v} guide={guide} stale={stale} onMap={openMap} onReport={() => setReporting(true)} /> : <Loading />}
             {v.status !== 'completed' && <ImmediateHelp />}
           </>
         ) : (
@@ -236,7 +240,7 @@ function CallState({ visit, journey }: { visit: PatientVisit; journey?: JourneyS
   const { tr, time } = useI18n();
   if (visit.status === 'completed') return null;
   const calledAt = journey?.find((stage) => stage.status === 'called' && stage.state === 'completed')?.at;
-  const text = visit.status === 'called' && visit.assignedRoom ? tr(p.callNow, { room: visit.assignedRoom }) : calledAt ? tr(p.callDone, { time: time(calledAt) }) : tr(p.callNone);
+  const text = visit.status === 'called' && visit.assignedRoom ? tr(p.callNow, { room: tr(visit.assignedRoom.name) }) : calledAt ? tr(p.callDone, { time: time(calledAt) }) : tr(p.callNone);
   return <p className="flex items-center gap-2 font-medium"><Megaphone aria-hidden size={20} className="shrink-0 rtl:-scale-x-100" /> {text}</p>;
 }
 
@@ -271,7 +275,7 @@ function Home({ stale, visit, journey, latest, onReport, onMap }: { stale: boole
           </div>
         )}
         {called && visit.assignedRoom && (
-          <div className="px-4 pb-2"><Button variant="outline" className="w-full whitespace-normal!" onClick={onMap}><MapIcon aria-hidden className="shrink-0" /> {tr(m.toRoom, { room: visit.assignedRoom })}</Button></div>
+          <div className="px-4 pb-2"><Button variant="outline" className="w-full whitespace-normal!" onClick={onMap}><MapIcon aria-hidden className="shrink-0" /> {tr(m.toRoom, { room: keepTogether(tr(visit.assignedRoom.name)) })}</Button></div>
         )}
         <div className={`flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 ${called ? '' : 'border-t border-line'}`}>
           <CallState visit={visit} journey={journey} />
@@ -368,7 +372,7 @@ function MyVisit({ journey, reports, notifications, activeCallId, checkedAt }: M
   );
 }
 
-function CallDialog({ call, room, onMap }: { call: PatientNotification; room: number | null; onMap: () => void }) {
+function CallDialog({ call, room, onMap }: { call: PatientNotification; room: Place | null; onMap: () => void }) {
   const { tr, lang } = useI18n();
   const client = useQueryClient();
   const [closed, setClosed] = useState(false);
@@ -376,7 +380,9 @@ function CallDialog({ call, room, onMap }: { call: PatientNotification; room: nu
     navigator.vibrate?.([300, 150, 300]);
   }, []);
   if (closed) return null;
-  const message = lang === 'ar' ? call.messageAr : call.messageEn;
+  // The room's name now, like the rest of the page and the display. The notification list keeps what was sent.
+  const message = room ? callText(room.name)[lang] : lang === 'ar' ? call.messageAr : call.messageEn;
+  const mark = room && splitName(room.name)?.mark;
   const close = () => {
     setClosed(true);
     void api.patch(`/patient/notifications/${call.id}/read`).catch(() => {}).then(() => client.invalidateQueries({ queryKey: ['patient', 'notifications'] }));
@@ -385,13 +391,13 @@ function CallDialog({ call, room, onMap }: { call: PatientNotification; room: nu
     <Dialog title={tr(p.calledTitle)} onClose={close}>
       <div role="alert" className="flex flex-col items-center gap-3 py-2 text-center">
         <Megaphone aria-hidden size={56} className="text-teal-deep rtl:-scale-x-100" />
-        {room && <p className="text-8xl leading-none font-bold">{room}</p>}
+        {mark && <p className="text-8xl leading-none font-bold">{mark}</p>}
         <p className="text-2xl font-bold">{message}</p>
         <SpeakButton text={message} clip={notificationClip('called', message)} />
       </div>
       {room && (
         <Button size="lg" variant="teal" className="mt-5 w-full whitespace-normal!" onClick={() => { close(); onMap(); }}>
-          <MapIcon aria-hidden className="shrink-0" /> {tr(m.toRoom, { room })}
+          <MapIcon aria-hidden className="shrink-0" /> {tr(m.toRoom, { room: keepTogether(tr(room.name)) })}
         </Button>
       )}
       <Button size="lg" variant="outline" className="mt-3 w-full" onClick={close}>{tr(p.onMyWay)}</Button>

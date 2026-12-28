@@ -11,7 +11,7 @@ beforeEach(resetDatabase);
 describe('staff authentication', () => {
   it('signs in with a protected cookie and stores no usable secrets', async () => {
     const res = await client().post('/api/auth/login').send({ username: 'nurse', password: PASSWORD }).expect(200);
-    expect(res.body.data).toEqual({ id: expect.any(Number), username: 'nurse', role: 'nurse' });
+    expect(res.body.data).toEqual({ id: expect.any(Number), username: 'nurse', role: 'nurse', hospital: { code: 'hayat', name: { ar: 'مستشفى الحياة التجريبي', en: 'Al Hayat Demo Hospital' } } });
     const cookie = res.headers['set-cookie']![0]!;
     expect(cookie).toMatch(/HttpOnly/i);
     expect(cookie).toMatch(/SameSite=Lax/i);

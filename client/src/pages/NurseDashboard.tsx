@@ -1,6 +1,6 @@
 import { Megaphone, Monitor, Plus, Search } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { VISIT_STATUSES, WAITING_AREAS } from '../../../shared/constants.ts';
+import { VISIT_STATUSES } from '../../../shared/constants.ts';
 import type { NurseSummary, StaffAlert, StaffVisit, VisitAccess, VisitList } from '../../../shared/types.ts';
 import { StaffShell } from '../components/common/StaffShell.tsx';
 import { VisitStatusLabel } from '../components/common/StatusPill.tsx';
@@ -8,6 +8,7 @@ import { Button, ConnectionBanner, Loading, VisitNumber } from '../components/co
 import { AlertsPanel } from '../components/nurse/AlertsPanel.tsx';
 import { CallDialog, CreateVisitDialog, QrDialog } from '../components/nurse/dialogs.tsx';
 import { VisitDrawer } from '../components/nurse/VisitDrawer.tsx';
+import { useNurseHospital } from '../hooks/useHospital.ts';
 import { useNow, usePoll } from '../hooks/usePoll.ts';
 import { newReportIds } from '../services/announcements.ts';
 import { chime } from '../services/speech.ts';
@@ -39,6 +40,7 @@ function Board() {
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('active');
   const [area, setArea] = useState('');
+  const hospital = useNurseHospital();
   const [creating, setCreating] = useState(false);
   const [openId, setOpenId] = useState<number | null>(null);
   const [calling, setCalling] = useState<StaffVisit | null>(null);
@@ -62,7 +64,7 @@ function Board() {
         <div className="flex flex-wrap items-center gap-4">
           <Summary summary={list.data?.summary} />
           <div className="ms-auto flex flex-wrap gap-3">
-            <a href="/display" target="_blank" className="inline-flex h-14 items-center gap-2 rounded-lg border border-line bg-white px-5 font-semibold hover:bg-surface">
+            <a href={hospital ? `/display/${hospital.code}` : undefined} target="_blank" className="inline-flex h-14 items-center gap-2 rounded-lg border border-line bg-white px-5 font-semibold hover:bg-surface">
               <Monitor aria-hidden size={20} /> {tr(n.display)}
             </a>
             <Button size="lg" onClick={() => setCreating(true)}><Plus aria-hidden size={20} /> {tr(n.newVisit)}</Button>
@@ -83,7 +85,7 @@ function Board() {
               </select>
               <select aria-label={tr(n.filterArea)} className="field" value={area} onChange={(e) => setArea(e.target.value)}>
                 <option value="">{tr(n.allAreas)}</option>
-                {WAITING_AREAS.map((a) => <option key={a} value={a}>{tr(common.area, { area: a })}</option>)}
+                {hospital?.waitingAreas.map((a) => <option key={a.id} value={a.id}>{tr(a.name)}</option>)}
               </select>
             </div>
             {!list.data ? <Loading /> : <VisitTable visits={list.data.visits} onOpen={setOpenId} onCall={setCalling} />}
@@ -148,8 +150,8 @@ function VisitTable({ visits, onOpen, onCall }: { visits: StaffVisit[]; onOpen: 
               <td className="px-3 whitespace-nowrap tabular-nums">{waited(visit)}</td>
               <td className="px-3 whitespace-nowrap">{visit.priority ? tr(n.level, { n: visit.priority }) : <span className="text-muted">{tr(n.notSet)}</span>}</td>
               <td className="px-3"><VisitStatusLabel status={visit.status} /></td>
-              <td className="px-3">{visit.waitingArea ?? '—'}</td>
-              <td className="px-3">{visit.assignedRoom ?? '—'}</td>
+              <td className="px-3">{visit.waitingArea ? tr(visit.waitingArea.name) : '—'}</td>
+              <td className="px-3">{visit.assignedRoom ? tr(visit.assignedRoom.name) : '—'}</td>
               <td className="px-3 font-semibold whitespace-nowrap">
                 {visit.newReports ? <span className="text-danger">{visit.newReports} {tr(n.newBadge)}</span>
                   : visit.openReports ? <span className="text-amber-deep">{visit.openReports} {tr(n.openBadge)}</span>

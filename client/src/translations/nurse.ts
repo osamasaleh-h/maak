@@ -83,16 +83,16 @@ export const nurseText = {
   patientActor: { ar: 'المريض', en: 'Patient' },
   systemActor: { ar: 'النظام', en: 'System' },
   saved: { ar: 'تم الحفظ', en: 'Saved' },
-  called: { ar: 'تم نداء {visit} إلى الغرفة {room}', en: 'Called {visit} to room {room}' },
+  called: { ar: 'تم نداء {visit} إلى {room}', en: 'Called {visit} to {room}' },
 } satisfies Record<string, Text>;
 
 export const historyText: Record<string, Text> = {
   'visit.created': { ar: 'تسجيل الزيارة', en: 'Visit registered' },
   'visit.status': { ar: 'تغيير المرحلة إلى: {to}', en: 'Stage changed to: {to}' },
   'visit.priority': { ar: 'تغيير الأولوية من {from} إلى {to}', en: 'Priority changed from {from} to {to}' },
-  'visit.location': { ar: 'تغيير المكان: المنطقة {area}، الغرفة {room}', en: 'Location changed: area {area}, room {room}' },
-  'visit.called': { ar: 'نداء إلى الغرفة {room}', en: 'Called to room {room}' },
-  'visit.no_response': { ar: 'لم يستجب للنداء إلى الغرفة {room}', en: 'No response to call to room {room}' },
+  'visit.location': { ar: 'تغيير المكان: {area}، {room}', en: 'Location changed: {area}, {room}' },
+  'visit.called': { ar: 'نداء إلى {room}', en: 'Called to {room}' },
+  'visit.no_response': { ar: 'لم يستجب للنداء إلى {room}', en: 'No response to call to {room}' },
   'access.regenerated': { ar: 'إنشاء رمز جديد', en: 'New code created' },
   'access.revoked': { ar: 'إيقاف وصول المريض', en: 'Patient access stopped' },
   'report.submitted': { ar: 'بلاغ بتغيّر الحالة', en: 'Condition change reported' },

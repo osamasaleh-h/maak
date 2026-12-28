@@ -22,9 +22,9 @@ export function authRoutes() {
   });
 
   router.get('/me', async (req, res) => {
-    const user = await auth.findStaffSession(readCookie(req.headers.cookie, STAFF_COOKIE));
-    if (!user) throw new AppError(401, 'UNAUTHENTICATED', 'Sign in required');
-    res.json({ data: user });
+    const session = await auth.findStaffSession(readCookie(req.headers.cookie, STAFF_COOKIE));
+    if (!session) throw new AppError(401, 'UNAUTHENTICATED', 'Sign in required');
+    res.json({ data: session.user });
   });
 
   return router;

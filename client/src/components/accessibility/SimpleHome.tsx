@@ -1,5 +1,6 @@
 import { Hand, HandHelping, Map as MapIcon, MapPin, MessageCircleQuestionMark, Route, type LucideIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { keepTogether } from '../../../../shared/naming.ts';
 import type { AlertTimeline, JourneyStage, PatientVisit } from '../../../../shared/types.ts';
 import { useDisplaySettings } from '../../hooks/useDisplaySettings.tsx';
 import { useSpeech } from '../../hooks/useSpeech.ts';
@@ -55,7 +56,7 @@ export function SimpleHome({ stale, visit, journey, latest, onReport, onJourney,
         )}
       </section>
 
-      {called && visit.assignedRoom && <Tile icon={MapIcon} label={tr(m.toRoom, { room: visit.assignedRoom })} hint={tr(m.tileHint)} tone="border-navy bg-white text-navy" onClick={onMap} />}
+      {called && visit.assignedRoom && <Tile icon={MapIcon} label={tr(m.toRoom, { room: keepTogether(tr(visit.assignedRoom.name)) })} hint={tr(m.tileHint)} tone="border-navy bg-white text-navy" onClick={onMap} />}
       <SpeakButton
         text={statusSpeech(visit, tr)}
         clip={statusClip(visit, tr)}

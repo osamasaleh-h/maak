@@ -1,11 +1,10 @@
-import { HOSPITAL_NAME, type AlertStatus, type VisitStatus } from '../../../shared/constants.ts';
+import type { AlertStatus, VisitStatus } from '../../../shared/constants.ts';
 import type { ErrorCode } from '../../../shared/types.ts';
 import type { Text } from './i18n.tsx';
 
 export const common = {
   brand: { ar: 'معك', en: "Ma'ak" },
   tagline: { ar: 'لأن كل مريض يستحق أن يعرف ما يحدث.', en: 'Clarity. Communication. Care for Everyone.' },
-  hospital: HOSPITAL_NAME,
   demoNotice: { ar: 'نموذج تجريبي ببيانات خيالية', en: 'Demonstration prototype with fictional data' },
   loading: { ar: 'جارٍ التحميل…', en: 'Loading…' },
   retry: { ar: 'إعادة المحاولة', en: 'Try again' },
@@ -17,6 +16,7 @@ export const common = {
   live: { ar: 'متصل', en: 'Live' },
   offline: { ar: 'انقطع الاتصال. قد تكون المعلومات أدناه قديمة.', en: 'Connection lost. The information below may be out of date.' },
   offlineSince: { ar: 'آخر تحديث ناجح: {time}', en: 'Last successful update: {time}' },
+  /** Only for old history entries, from before places had names of their own. */
   area: { ar: 'منطقة الانتظار {area}', en: 'Waiting Area {area}' },
   room: { ar: 'غرفة الفحص {room}', en: 'Examination Room {room}' },
   notFound: { ar: 'الصفحة غير موجودة', en: 'Page not found' },
@@ -59,5 +59,7 @@ export const errorText: Record<ErrorCode | 'NETWORK', Text> = {
   REPORT_COOLDOWN: { ar: 'وصل بلاغك السابق إلى الطاقم قبل لحظات.', en: 'Staff received your previous report moments ago.' },
   INVALID_TRANSITION: { ar: 'حدّث زميل هذا البلاغ قبلك. ظهرت الحالة الأحدث الآن.', en: 'A colleague already updated this report. The latest status is now shown.' },
   DEMO_DISABLED: { ar: 'إعادة ضبط العرض التجريبي غير مفعّلة.', en: 'Demo reset is turned off.' },
+  PLACE_INACTIVE: { ar: 'هذا المكان لم يعد مستخدمًا. اختر مكانًا آخر.', en: 'This place is no longer in use. Choose another one.' },
+  HOSPITAL_INACTIVE: { ar: 'المستشفى موقوف، ولا يمكن تسجيل زيارات جديدة.', en: 'This hospital is inactive and cannot register new visits.' },
   INTERNAL: { ar: 'حدث خطأ في الخادم. حاول مرة أخرى.', en: 'The server had a problem. Try again.' },
 };

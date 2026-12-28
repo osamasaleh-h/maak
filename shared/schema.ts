@@ -1,11 +1,11 @@
 import { sql } from 'drizzle-orm';
-import { check, index, integer, jsonb, pgEnum, pgSequence, pgTable, primaryKey, serial, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core';
-import { ALERT_STATUSES, FEEDBACK_CATEGORIES, LOCATION_TYPES, NOTIFICATION_TYPES, USER_ROLES, VISIT_STATUSES, WAITING_AREAS } from './constants.ts';
+import { boolean, check, foreignKey, index, integer, jsonb, pgEnum, pgSequence, pgTable, primaryKey, serial, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core';
+import { ALERT_STATUSES, FEEDBACK_CATEGORIES, HOSPITAL_STATUSES, LOCATION_TYPES, NOTIFICATION_TYPES, USER_ROLES, VISIT_STATUSES, LEGACY_WAITING_AREAS } from './constants.ts';
 
 export const userRole = pgEnum('user_role', USER_ROLES);
 export const visitStatus = pgEnum('visit_status', VISIT_STATUSES);
 export const alertStatus = pgEnum('alert_status', ALERT_STATUSES);
-export const waitingArea = pgEnum('waiting_area', WAITING_AREAS);
+export const waitingArea = pgEnum('waiting_area', LEGACY_WAITING_AREAS);
 export const notificationType = pgEnum('notification_type', NOTIFICATION_TYPES);
 export const locationType = pgEnum('location_type', LOCATION_TYPES);
 export const feedbackCategory = pgEnum('feedback_category', FEEDBACK_CATEGORIES);
@@ -13,15 +13,51 @@ export const feedbackCategory = pgEnum('feedback_category', FEEDBACK_CATEGORIES)
 const time = (name: string) => timestamp(name, { withTimezone: true });
 const createdAt = () => time('created_at').notNull().defaultNow();
 
+/** No longer used: each hospital counts its own visits in `hospitals.next_visit_number`. */
 export const visitNumberSequence = pgSequence('visit_number_seq', { startWith: 101 });
+
+export const hospitalStatus = pgEnum('hospital_status', HOSPITAL_STATUSES);
+
+export const hospitals = pgTable('hospitals', {
+  id: serial('id').primaryKey(),
+  /** Used in the display address, so it never changes. */
+  code: text('code').notNull().unique(),
+  nameAr: text('name_ar').notNull(),
+  nameEn: text('name_en').notNull(),
+  status: hospitalStatus('status').notNull().default('trial'),
+  /** One of the drawings in shared/floor-plans.ts. */
+  floorPlan: text('floor_plan').notNull(),
+  contactAr: text('contact_ar').notNull(),
+  contactEn: text('contact_en').notNull(),
+  nextVisitNumber: integer('next_visit_number').notNull().default(101),
+  createdAt: createdAt(),
+}, (t) => [check('hospital_code_format', sql`${t.code} ~ '^[a-z0-9-]{2,20}$'`)]);
+
+const place = () => ({
+  id: serial('id').primaryKey(),
+  hospitalId: integer('hospital_id').notNull().references(() => hospitals.id),
+  /** The place it has on the floor plan. null when it is not drawn there. */
+  mapKey: text('map_key'),
+  nameAr: text('name_ar').notNull(),
+  nameEn: text('name_en').notNull(),
+  active: boolean('active').notNull().default(true),
+});
+// Unique with the hospital so that a visit can only point to a place in its own hospital.
+export const rooms = pgTable('rooms', place(), (t) => [unique().on(t.hospitalId, t.id), unique().on(t.hospitalId, t.mapKey)]);
+export const waitingAreas = pgTable('waiting_areas', place(), (t) => [unique().on(t.hospitalId, t.id), unique().on(t.hospitalId, t.mapKey)]);
 
 export const users = pgTable('users', {
   id: serial('id').primaryKey(),
   username: text('username').notNull().unique(),
   passwordHash: text('password_hash').notNull(),
   role: userRole('role').notNull(),
+  /** null only for super administrators, who belong to no hospital. */
+  hospitalId: integer('hospital_id').references(() => hospitals.id),
   createdAt: createdAt(),
-});
+}, (t) => [
+  // Compared as text: a new enum value cannot be used in the transaction that adds it.
+  check('user_hospital', sql`(${t.role}::text = 'super_admin') = (${t.hospitalId} is null)`),
+]);
 
 /** id is the SHA-256 of the cookie value, so a leaked table cannot be replayed. */
 export const sessions = pgTable('sessions', {
@@ -32,14 +68,19 @@ export const sessions = pgTable('sessions', {
 
 export const visits = pgTable('visits', {
   id: serial('id').primaryKey(),
-  publicVisitNumber: text('public_visit_number').notNull().unique(),
+  hospitalId: integer('hospital_id').notNull().references(() => hospitals.id),
+  /** Unique inside one hospital. */
+  publicVisitNumber: text('public_visit_number').notNull(),
   /** null once revoked. */
   accessTokenHash: text('access_token_hash').unique(),
   tokenExpiry: time('token_expiry').notNull(),
   currentStatus: visitStatus('current_status').notNull().default('registered'),
   staffAssignedPriority: integer('staff_assigned_priority'),
-  waitingArea: waitingArea('waiting_area'),
-  assignedRoom: integer('assigned_room'),
+  waitingAreaId: integer('waiting_area_id'),
+  roomId: integer('room_id'),
+  /** Values from before hospitals had their own places. Kept, but never read or written. */
+  legacyWaitingArea: waitingArea('waiting_area'),
+  legacyAssignedRoom: integer('assigned_room'),
   registeredAt: time('registered_at').notNull().defaultNow(),
   waitingStartedAt: time('waiting_started_at'),
   calledAt: time('called_at'),
@@ -49,7 +90,9 @@ export const visits = pgTable('visits', {
   index().on(t.currentStatus),
   index().on(t.registeredAt),
   check('priority_range', sql`${t.staffAssignedPriority} between 1 and 5`),
-  check('room_range', sql`${t.assignedRoom} between 1 and 3`),
+  unique().on(t.hospitalId, t.publicVisitNumber),
+  foreignKey({ name: 'visits_own_room_fk', columns: [t.hospitalId, t.roomId], foreignColumns: [rooms.hospitalId, rooms.id] }),
+  foreignKey({ name: 'visits_own_waiting_area_fk', columns: [t.hospitalId, t.waitingAreaId], foreignColumns: [waitingAreas.hospitalId, waitingAreas.id] }),
 ]);
 
 export const patientSessions = pgTable('patient_sessions', {
@@ -85,7 +128,12 @@ export const callEvents = pgTable('call_events', {
   id: serial('id').primaryKey(),
   visitId: integer('visit_id').notNull().references(() => visits.id, { onDelete: 'cascade' }),
   publicVisitNumber: text('public_visit_number').notNull(),
-  roomNumber: integer('room_number').notNull(),
+  roomId: integer('room_id').notNull().references(() => rooms.id),
+  /** The name at the time of the call, so renaming a room does not rewrite history. */
+  roomNameAr: text('room_name_ar').notNull(),
+  roomNameEn: text('room_name_en').notNull(),
+  /** From before rooms had names. Kept, but never read or written. */
+  legacyRoomNumber: integer('room_number'),
   calledBy: integer('called_by').references(() => users.id),
   createdAt: createdAt(),
 }, (t) => [index().on(t.createdAt), index().on(t.visitId)]);

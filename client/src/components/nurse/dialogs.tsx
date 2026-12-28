@@ -1,15 +1,17 @@
 import { Printer, TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
-import { EXAM_ROOMS, INITIAL_STATUSES, PRIORITIES, WAITING_AREAS, type WaitingArea } from '../../../../shared/constants.ts';
-import type { StaffVisit, VisitAccess } from '../../../../shared/types.ts';
+import { INITIAL_STATUSES, PRIORITIES } from '../../../../shared/constants.ts';
+import { splitName } from '../../../../shared/naming.ts';
+import type { HospitalPlace, StaffVisit, VisitAccess } from '../../../../shared/types.ts';
 import { useAction } from '../../hooks/useAction.ts';
+import { useNurseHospital } from '../../hooks/useHospital.ts';
 import { api } from '../../services/api.ts';
 import { speak } from '../../services/speech.ts';
 import { callAnnouncement } from '../../translations/accessibility.ts';
-import { common, statusLabels } from '../../translations/common.ts';
+import { statusLabels } from '../../translations/common.ts';
 import { useI18n } from '../../translations/i18n.tsx';
 import { nurseText as n } from '../../translations/nurse.ts';
-import { Button, Dialog, VisitNumber } from '../common/ui.tsx';
+import { Button, Dialog, Loading, VisitNumber } from '../common/ui.tsx';
 
 export function PrioritySelect({ value, onChange, disabled }: { value: number | null; onChange: (value: number | null) => void; disabled?: boolean }) {
   const { tr } = useI18n();
@@ -23,12 +25,14 @@ export function PrioritySelect({ value, onChange, disabled }: { value: number | 
   );
 }
 
-export function AreaSelect({ value, onChange, disabled }: { value: WaitingArea | null; onChange: (value: WaitingArea | null) => void; disabled?: boolean }) {
+type PlaceSelectProps = { places: HospitalPlace[] | undefined; value: number | null; onChange: (id: number | null) => void; disabled?: boolean };
+/** Rooms or waiting areas in use. One that was closed is listed only while it is still selected. */
+export function PlaceSelect({ places, value, onChange, disabled }: PlaceSelectProps) {
   const { tr } = useI18n();
   return (
-    <select className="field" disabled={disabled} value={value ?? ''} onChange={(e) => onChange((e.target.value || null) as WaitingArea | null)}>
+    <select className="field" disabled={disabled} value={value ?? ''} onChange={(e) => onChange(e.target.value ? Number(e.target.value) : null)}>
       <option value="">{tr(n.notSet)}</option>
-      {WAITING_AREAS.map((area) => <option key={area} value={area}>{tr(common.area, { area })}</option>)}
+      {places?.filter((p) => p.active || p.id === value).map((p) => <option key={p.id} value={p.id}>{tr(p.name)}</option>)}
     </select>
   );
 }
@@ -37,7 +41,9 @@ export function CreateVisitDialog({ onClose, onCreated }: { onClose: () => void;
   const { tr } = useI18n();
   const { act, busy } = useAction();
   const [status, setStatus] = useState<(typeof INITIAL_STATUSES)[number]>('waiting');
-  const [waitingArea, setWaitingArea] = useState<WaitingArea | null>('A');
+  const areas = useNurseHospital()?.waitingAreas;
+  const [chosenArea, setChosenArea] = useState<number | null>();
+  const waitingArea = chosenArea === undefined ? areas?.find((a) => a.active)?.id ?? null : chosenArea;
   const [priority, setPriority] = useState<number | null>(null);
   return (
     <Dialog title={tr(n.createTitle)} onClose={onClose}>
@@ -55,7 +61,7 @@ export function CreateVisitDialog({ onClose, onCreated }: { onClose: () => void;
             {INITIAL_STATUSES.map((s) => <option key={s} value={s}>{tr(statusLabels[s])}</option>)}
           </select>
         </label>
-        <label className="block"><span className="label">{tr(n.filterArea)}</span><AreaSelect value={waitingArea} onChange={setWaitingArea} /></label>
+        <label className="block"><span className="label">{tr(n.filterArea)}</span><PlaceSelect places={areas} value={waitingArea} onChange={setChosenArea} /></label>
         <label className="block"><span className="label">{tr(n.priorityManual)}</span><PrioritySelect value={priority} onChange={setPriority} /></label>
         <Button type="submit" disabled={busy} className="w-full">{tr(n.createButton)}</Button>
       </form>
@@ -65,12 +71,13 @@ export function CreateVisitDialog({ onClose, onCreated }: { onClose: () => void;
 
 export function QrDialog({ access, onClose }: { access: VisitAccess; onClose: () => void }) {
   const { tr, time } = useI18n();
+  const hospital = useNurseHospital();
   const { host, hostname } = new URL(access.patientUrl);
   const local = hostname === 'localhost' || hostname === '127.0.0.1';
   return (
     <Dialog title={tr(n.qrTitle)} onClose={onClose}>
       <div className="print-area flex flex-col items-center text-center">
-        <p className="text-muted">{tr(common.hospital)}</p>
+        <p className="text-muted">{hospital && tr(hospital.name)}</p>
         <VisitNumber className="text-4xl font-bold">{access.visit.publicVisitNumber}</VisitNumber>
         <img src={access.qrDataUrl} alt={tr(n.qrTitle)} className="my-2 size-64" />
         <p className="font-semibold">{tr(n.qrScan)}</p>
@@ -93,10 +100,19 @@ export function QrDialog({ access, onClose }: { access: VisitAccess; onClose: ()
   );
 }
 
+function RoomName({ name }: { name: HospitalPlace['name'] }) {
+  const { tr } = useI18n();
+  const split = splitName(name);
+  if (!split) return <span className="font-bold break-words">{tr(name)}</span>;
+  return <span><span className="block text-sm leading-tight">{tr(split.label)}</span> <span className="text-3xl leading-tight font-bold">{split.mark}</span></span>;
+}
+
 export function CallDialog({ visit, onClose }: { visit: StaffVisit; onClose: () => void }) {
   const { tr } = useI18n();
   const { act, busy } = useAction();
-  const [room, setRoom] = useState<number | null>(visit.assignedRoom);
+  const rooms = useNurseHospital()?.rooms.filter((r) => r.active);
+  const [roomId, setRoomId] = useState(visit.assignedRoom?.id ?? null);
+  const room = rooms?.find((r) => r.id === roomId);
   const [aloud, setAloud] = useState(!visit.portalOpened);
   return (
     <Dialog title={tr(n.callTitle, { visit: visit.publicVisitNumber })} onClose={onClose}>
@@ -104,11 +120,11 @@ export function CallDialog({ visit, onClose }: { visit: StaffVisit; onClose: () 
         onSubmit={(event) => {
           event.preventDefault();
           act({
-            run: () => api.post(`/nurse/visits/${visit.id}/call`, { room }),
-            success: tr(n.called, { visit: visit.publicVisitNumber, room: room! }),
+            run: () => api.post(`/nurse/visits/${visit.id}/call`, { room: roomId }),
+            success: tr(n.called, { visit: visit.publicVisitNumber, room: tr(room!.name) }),
             onDone: () => {
               onClose();
-              const words = callAnnouncement(visit.publicVisitNumber, room!);
+              const words = callAnnouncement(visit.publicVisitNumber, room!.name);
               if (aloud) void speak([words.ar, words.en]);
             },
           });
@@ -116,11 +132,12 @@ export function CallDialog({ visit, onClose }: { visit: StaffVisit; onClose: () 
       >
         <fieldset>
           <legend className="label">{tr(n.callChoose)}</legend>
+          {!rooms && <Loading />}
           <div className="grid grid-cols-3 gap-3">
-            {EXAM_ROOMS.map((option) => (
-              <label key={option} className="grid h-20 cursor-pointer place-items-center rounded-xl border-2 border-line text-3xl font-bold has-checked:border-teal-deep has-checked:bg-teal-wash has-focus-visible:outline-3 has-focus-visible:outline-blue">
-                <input type="radio" name="room" required className="sr-only" checked={room === option} onChange={() => setRoom(option)} />
-                {option}
+            {rooms?.map(({ id, name }) => (
+              <label key={id} className="grid min-h-24 cursor-pointer place-items-center content-center rounded-xl border-2 border-line p-2 text-center has-checked:border-teal-deep has-checked:bg-teal-wash has-focus-visible:outline-3 has-focus-visible:outline-blue">
+                <input type="radio" name="room" required className="sr-only" checked={roomId === id} onChange={() => setRoomId(id)} />
+                <RoomName name={name} />
               </label>
             ))}
           </div>

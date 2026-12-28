@@ -4,7 +4,6 @@ import type { AlertTimeline, StaffAlert } from '../../../../shared/types.ts';
 import { useAction } from '../../hooks/useAction.ts';
 import { useNow } from '../../hooks/usePoll.ts';
 import { api } from '../../services/api.ts';
-import { common } from '../../translations/common.ts';
 import { useI18n, type Text } from '../../translations/i18n.tsx';
 import { nurseText as n } from '../../translations/nurse.ts';
 import { AlertStatusPill } from '../common/StatusPill.tsx';
@@ -48,7 +47,8 @@ function AlertCard({ alert, onOpen }: { alert: StaffAlert; onOpen: (visitId: num
   const { tr, time, duration } = useI18n();
   const now = useNow();
   const isNew = alert.status === 'submitted';
-  const place = alert.assignedRoom ? tr(common.room, { room: alert.assignedRoom }) : alert.waitingArea ? tr(common.area, { area: alert.waitingArea }) : null;
+  const at = alert.assignedRoom ?? alert.waitingArea;
+  const place = at && tr(at.name);
   return (
     <li className={`rounded-xl border p-4 ${isNew ? 'border-danger bg-danger-wash' : 'border-line bg-white'}`}>
       <div className="flex items-center justify-between gap-2">

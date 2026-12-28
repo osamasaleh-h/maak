@@ -17,7 +17,7 @@ export const patientText = {
   maybeOld: { ar: 'قد تكون معلومات زيارتك قديمة.', en: 'Your visit information may be out of date.' },
   offlineAdvice: { ar: 'قد تكون معلومات زيارتك قديمة. تحدّث مع أقرب موظف الآن.', en: 'Your visit information may be out of date. Speak to the nearest staff member now.' },
   callNone: { ar: 'لا يوجد نداء لك الآن', en: 'You are not being called now' },
-  callNow: { ar: 'نداء إلى غرفة الفحص {room}', en: 'Called to Examination Room {room}' },
+  callNow: { ar: 'نداء إلى {room}', en: 'Called to {room}' },
   callDone: { ar: 'تم نداؤك الساعة {time}', en: 'You were called at {time}' },
   orderTitle: { ar: 'لماذا قد يُنادى غيري قبلي؟', en: 'Why might someone be called before me?' },
   orderBody: {

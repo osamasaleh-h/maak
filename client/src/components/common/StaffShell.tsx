@@ -9,6 +9,8 @@ import { common, errorText } from '../../translations/common.ts';
 import { useI18n, type Text } from '../../translations/i18n.tsx';
 import { Brand, Button, LanguageToggle, Loading } from './ui.tsx';
 
+export const STAFF_HOME: Record<UserRole, string> = { nurse: '/nurse', admin: '/admin', super_admin: '/super-admin' };
+
 /** Signed-in frame for staff pages. The server enforces the role; this only picks the right screen. */
 export function StaffShell({ role, title, children }: { role: UserRole; title: Text; children: ReactNode }) {
   const { tr } = useI18n();
@@ -26,7 +28,7 @@ export function StaffShell({ role, title, children }: { role: UserRole; title: T
       </main>
     );
   }
-  if (me.data.role !== role) return <Navigate to={me.data.role === 'admin' ? '/admin' : '/nurse'} replace />;
+  if (me.data.role !== role) return <Navigate to={STAFF_HOME[me.data.role]} replace />;
 
   const logout = async () => {
     await api.post('/auth/logout').catch(() => {});
@@ -38,6 +40,7 @@ export function StaffShell({ role, title, children }: { role: UserRole; title: T
       <header className="flex flex-wrap items-center gap-x-6 gap-y-1 bg-navy px-4 py-2 text-white lg:px-6">
         <Brand light />
         <h1 className="hidden border-s border-white/25 ps-6 font-medium text-white/90 sm:block">{tr(title)}</h1>
+        {me.data.hospital && <p className="font-semibold">{tr(me.data.hospital.name)}</p>}
         <div className="ms-auto flex items-center gap-1">
           <span className="hidden px-2 text-white/80 md:block">{me.data.username}</span>
           <LanguageToggle light />

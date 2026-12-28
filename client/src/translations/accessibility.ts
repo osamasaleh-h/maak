@@ -1,7 +1,8 @@
-import type { NotificationType, WaitingArea } from '../../../shared/constants.ts';
+import type { NotificationType } from '../../../shared/constants.ts';
+import { callText } from '../../../shared/messages.ts';
+import type { Name } from '../../../shared/naming.ts';
 import type { PatientVisit } from '../../../shared/types.ts';
 import type { Utterance } from '../services/speech.ts';
-import { common } from './common.ts';
 import type { Lang, Text } from './i18n.tsx';
 import { patientText, statusGuide } from './patient.ts';
 
@@ -39,8 +40,8 @@ export const a11yText = {
 type Tr = (text: Text, params?: Record<string, string | number>) => string;
 
 export function placeText(visit: PatientVisit, tr: Tr): string | null {
-  if (visit.assignedRoom && (visit.status === 'called' || visit.status === 'in_examination')) return tr(common.room, { room: visit.assignedRoom });
-  if (visit.waitingArea && !['additional_tests', 'completed'].includes(visit.status)) return tr(common.area, { area: visit.waitingArea satisfies WaitingArea });
+  if (visit.assignedRoom && (visit.status === 'called' || visit.status === 'in_examination')) return tr(visit.assignedRoom.name);
+  if (visit.waitingArea && !['additional_tests', 'completed'].includes(visit.status)) return tr(visit.waitingArea.name);
   return null;
 }
 
@@ -52,17 +53,23 @@ export function statusSpeech(visit: PatientVisit, tr: Tr): string {
 }
 
 /**
- * Recording that says exactly what `statusSpeech` says, or undefined when none does.
+ * Recording for what `statusSpeech` says, or undefined when there is none. It plays only if its words still match.
+ *
  * For example, "under examination" normally names a room, which no recording covers.
  */
 export function statusClip(visit: PatientVisit, tr: Tr): string | undefined {
   if (placeText(visit, tr) === null) return visit.status === 'called' ? undefined : `status-${visit.status.replaceAll('_', '-')}`;
-  if (visit.status === 'waiting') return `status-waiting-${visit.waitingArea}`;
-  if (visit.status === 'called' && visit.assignedRoom) return `status-called-${visit.assignedRoom}`;
+  if (visit.status === 'waiting') return numbered('status-waiting', /^waiting-([ab])$/, visit.waitingArea?.mapKey);
+  if (visit.status === 'called') return numbered('status-called', /^room-(\d)$/, visit.assignedRoom?.mapKey);
   return undefined;
 }
 
-/** Recording that says exactly what a notification says. */
+const numbered = (clip: string, pattern: RegExp, mapKey: string | null | undefined) => {
+  const mark = pattern.exec(mapKey ?? '')?.[1];
+  return mark && `${clip}-${mark.toUpperCase()}`;
+};
+
+/** Recording for a notification. It plays only if its words still match. */
 export function notificationClip(type: NotificationType, message: string): string | undefined {
   if (type === 'report_acknowledged') return 'report-acknowledged';
   if (type === 'report_reviewed') return 'report-reviewed';
@@ -71,7 +78,7 @@ export function notificationClip(type: NotificationType, message: string): strin
 }
 
 /** Said in both languages on the waiting-room screen. Without a voice, only the chime plays. */
-export const callAnnouncement = (visitNumber: string, room: number): Record<Lang, Utterance> => ({
-  ar: { lang: 'ar', text: `الزيارة رقم ${visitNumber}. يرجى التوجه إلى غرفة الفحص رقم ${room}.` },
-  en: { lang: 'en', text: `Visit number ${visitNumber}. Please proceed to examination room ${room}.` },
+export const callAnnouncement = (visitNumber: string, room: Name): Record<Lang, Utterance> => ({
+  ar: { lang: 'ar', text: `الزيارة رقم ${visitNumber}. ${callText(room).ar}` },
+  en: { lang: 'en', text: `Visit number ${visitNumber}. ${callText(room).en}` },
 });

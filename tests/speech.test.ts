@@ -4,8 +4,8 @@ import { newReportIds, pendingAnnouncements } from '../client/src/services/annou
 import { pickVoice, speak, toSpoken } from '../client/src/services/speech.ts';
 
 const NOW = Date.parse('2026-01-01T12:00:00Z');
-const call = (id: number, secondsAgo = 1) => ({ id, publicVisitNumber: `ER-10${id}`, room: 1, calledAt: new Date(NOW - secondsAgo * 1000).toISOString() });
-const data = (current: PublicCalls['current'], recent: PublicCalls['recent'] = []): PublicCalls => ({ current, recent, serverTime: new Date(NOW).toISOString() });
+const call = (id: number, secondsAgo = 1) => ({ id, publicVisitNumber: `ER-10${id}`, room: { ar: 'غرفة الفحص 1', en: 'Examination Room 1' }, calledAt: new Date(NOW - secondsAgo * 1000).toISOString() });
+const data = (current: PublicCalls['current'], recent: PublicCalls['recent'] = []): PublicCalls => ({ hospital: { ar: 'مستشفى', en: 'Hospital' }, current, recent, serverTime: new Date(NOW).toISOString() });
 const ids = (d: PublicCalls, lastId: number | null) => pendingAnnouncements(d, lastId).calls.map((c) => c.id);
 
 describe('announcements', () => {

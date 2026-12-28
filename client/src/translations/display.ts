@@ -3,7 +3,8 @@ import type { Text } from './i18n.tsx';
 export const displayText = {
   title: { ar: 'شاشة الانتظار', en: 'Waiting-room display' },
   proceed: { ar: 'يرجى التوجه الآن', en: 'Please proceed now' },
-  room: { ar: 'غرفة الفحص', en: 'Examination Room' },
+  unknownTitle: { ar: 'هذه الشاشة غير موجودة', en: 'This display was not found' },
+  unknownBody: { ar: 'تأكد من عنوان الصفحة أو اسأل إدارة المستشفى.', en: 'Check the page address or ask the hospital administrator.' },
   noCall: { ar: 'لا يوجد نداء حاليًا', en: 'No current call' },
   recent: { ar: 'نداءات سابقة', en: 'Earlier calls' },
   help: { ar: 'لا يلزمك هاتف. راقب رقمك على الشاشة واستمع لنداء الطاقم.', en: 'No phone needed. Watch for your number and listen for staff.' },

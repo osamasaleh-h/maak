@@ -1,11 +1,11 @@
-import { findRoute, locationById, routeSteps, type LocationId, type RouteStep, type Turn } from '../../../shared/hospital.ts';
+import { findRoute, locationById, routeSteps, type FloorPlan, type LocationId, type RouteStep, type Turn } from '../../../shared/hospital.ts';
 import type { Text } from './i18n.tsx';
 
 export const mapText = {
   tab: { ar: 'الخريطة', en: 'Map' },
   title: { ar: 'خريطة المستشفى', en: 'Hospital map' },
   tileHint: { ar: 'كيف أصل؟', en: 'How do I get there?' },
-  toRoom: { ar: 'الطريق إلى غرفة الفحص\u00a0{room}', en: 'Way to Examination Room\u00a0{room}' },
+  toRoom: { ar: 'الطريق إلى {room}', en: 'Way to {room}' },
   noTracking: {
     ar: 'الخريطة لا تتبّع موقعك. غيّر مكانك من القائمة.',
     en: 'The map does not track your location. Change your place in the list.',
@@ -21,6 +21,7 @@ export const mapText = {
   start: { ar: 'البداية', en: 'Start' },
   end: { ar: 'الوجهة', en: 'Destination' },
   askStaff: { ar: 'إذا لم تجد المكان، اسأل أقرب موظف.', en: 'If you cannot find the place, ask the nearest staff member.' },
+  notOnMap: { ar: '{place}: هذا المكان غير موجود على الخريطة. اسأل أقرب موظف عن الطريق.', en: '{place} is not on the map. Ask the nearest staff member to show you the way.' },
   mapLabel: { ar: 'خريطة الطريق من {from} إلى {to}', en: 'Map of the way from {from} to {to}' },
 } satisfies Record<string, Text>;
 
@@ -42,8 +43,8 @@ const arrive: Record<Turn, Text> = {
 };
 
 type Tr = (text: Text, params?: Record<string, string | number>) => string;
-export function stepText(step: RouteStep, tr: Tr): string {
-  const place = tr(locationById(step.kind === 'turn' ? step.near : step.place).name);
+export function stepText(plan: FloorPlan, step: RouteStep, tr: Tr): string {
+  const place = tr(locationById(plan, step.kind === 'turn' ? step.near : step.place).name);
   if (step.kind === 'turn') return tr(turn[step.turn], { place });
   if (step.kind === 'arrive') return tr(arrive[step.turn], { place });
   const outside = step.place === 'entrance' || step.place === 'exit';
@@ -51,9 +52,9 @@ export function stepText(step: RouteStep, tr: Tr): string {
 }
 
 /** The whole route as one message, on screen and aloud. */
-export function routeText(from: LocationId, to: LocationId, tr: Tr): string {
-  const steps = routeSteps(findRoute(from, to));
-  return steps.length ? steps.map((step) => stepText(step, tr)).join(' ') : tr(mapText.same);
+export function routeText(plan: FloorPlan, from: LocationId, to: LocationId, tr: Tr): string {
+  const steps = routeSteps(plan, findRoute(plan, from, to));
+  return steps.length ? steps.map((step) => stepText(plan, step, tr)).join(' ') : tr(mapText.same);
 }
 
 /** Recordings exist only for the routes patients are called along: a waiting area to an examination room. */

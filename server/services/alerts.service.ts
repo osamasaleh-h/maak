@@ -1,13 +1,15 @@
-import { aliasedTable, and, desc, eq, gt, ne, or } from 'drizzle-orm';
+import { aliasedTable, and, desc, eq, gt, inArray, ne, or } from 'drizzle-orm';
 import { REPORT_COOLDOWN_SECONDS, type AlertStatus } from '../../shared/constants.ts';
-import { alerts, users, visits } from '../../shared/schema.ts';
+import { messages } from '../../shared/messages.ts';
+import { alerts, rooms, users, visits, waitingAreas } from '../../shared/schema.ts';
 import type { AlertTimeline, StaffAlert } from '../../shared/types.ts';
 import { config } from '../config.ts';
 import { db } from '../database/db.ts';
 import { AppError, notFound } from '../utils/errors.ts';
 import { reminderState } from '../utils/reminder.ts';
 import { audit } from './audit.service.ts';
-import { messages, notify } from './notifications.service.ts';
+import { toPlace, visitsOf, type Staff } from './hospitals.service.ts';
+import { notify } from './notifications.service.ts';
 import { lockVisit } from './visits.service.ts';
 
 const toTimeline = (alert: typeof alerts.$inferSelect): AlertTimeline => ({
@@ -47,25 +49,27 @@ export async function listVisitReports(visitId: number): Promise<AlertTimeline[]
 }
 
 /** Every unreviewed report, plus those reviewed in the last 12 hours. */
-export async function listStaffAlerts(): Promise<StaffAlert[]> {
+export async function listStaffAlerts(hospitalId: number): Promise<StaffAlert[]> {
   const acknowledger = aliasedTable(users, 'acknowledger');
   const reviewer = aliasedTable(users, 'reviewer');
   const rows = await db
     .select({
       alert: alerts,
       publicVisitNumber: visits.publicVisitNumber,
-      waitingArea: visits.waitingArea,
-      assignedRoom: visits.assignedRoom,
+      area: waitingAreas,
+      room: rooms,
       acknowledgedBy: acknowledger.username,
       reviewedBy: reviewer.username,
     })
     .from(alerts)
     .innerJoin(visits, eq(visits.id, alerts.visitId))
+    .leftJoin(rooms, eq(rooms.id, visits.roomId))
+    .leftJoin(waitingAreas, eq(waitingAreas.id, visits.waitingAreaId))
     .leftJoin(acknowledger, eq(acknowledger.id, alerts.acknowledgedBy))
     .leftJoin(reviewer, eq(reviewer.id, alerts.reviewedBy))
-    .where(or(ne(alerts.status, 'reviewed'), gt(alerts.reviewedAt, new Date(Date.now() - 12 * 3_600_000))))
+    .where(and(eq(visits.hospitalId, hospitalId), or(ne(alerts.status, 'reviewed'), gt(alerts.reviewedAt, new Date(Date.now() - 12 * 3_600_000)))))
     .orderBy(alerts.submittedAt);
-  return rows.map(({ alert, ...rest }) => ({ ...toTimeline(alert), visitId: alert.visitId, ...rest }));
+  return rows.map(({ alert, area, room, ...rest }) => ({ ...toTimeline(alert), visitId: alert.visitId, waitingArea: toPlace(area), assignedRoom: toPlace(room), ...rest }));
 }
 
 const steps = {
@@ -74,25 +78,27 @@ const steps = {
   resolve: { from: 'under_review', to: 'reviewed' },
 } as const satisfies Record<string, { from: AlertStatus; to: AlertStatus }>;
 
-export async function advanceReport(id: number, step: keyof typeof steps, userId: number): Promise<AlertTimeline> {
+export async function advanceReport(staff: Staff, id: number, step: keyof typeof steps): Promise<AlertTimeline> {
   const { from, to } = steps[step];
   const now = new Date();
   const changes = {
-    acknowledge: { acknowledgedAt: now, acknowledgedBy: userId },
+    acknowledge: { acknowledgedAt: now, acknowledgedBy: staff.id },
     review: { reviewStartedAt: now },
-    resolve: { reviewedAt: now, reviewedBy: userId },
+    resolve: { reviewedAt: now, reviewedBy: staff.id },
   }[step];
 
+  // Reports belong to a hospital through their visit. Another hospital's report looks like a missing one.
+  const mine = and(eq(alerts.id, id), inArray(alerts.visitId, visitsOf(staff.hospitalId)));
   return db.transaction(async (tx) => {
     // The status condition lets exactly one of two simultaneous clicks win.
-    const [alert] = await tx.update(alerts).set({ status: to, ...changes }).where(and(eq(alerts.id, id), eq(alerts.status, from))).returning();
+    const [alert] = await tx.update(alerts).set({ status: to, ...changes }).where(and(mine, eq(alerts.status, from))).returning();
     if (!alert) {
-      const [exists] = await tx.select({ id: alerts.id }).from(alerts).where(eq(alerts.id, id));
+      const [exists] = await tx.select({ id: alerts.id }).from(alerts).where(mine);
       throw exists ? new AppError(409, 'INVALID_TRANSITION', 'This report was already updated') : notFound('Report');
     }
     if (step === 'acknowledge') await notify(tx, alert.visitId, 'report_acknowledged', messages.reportAcknowledged());
     if (step === 'resolve') await notify(tx, alert.visitId, 'report_reviewed', messages.reportReviewed());
-    await audit(tx, { userId, visitId: alert.visitId, action: `report.${to}`, entityType: 'alert', entityId: id });
+    await audit(tx, { userId: staff.id, visitId: alert.visitId, action: `report.${to}`, entityType: 'alert', entityId: id });
     return toTimeline(alert);
   });
 }

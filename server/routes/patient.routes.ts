@@ -5,6 +5,7 @@ import { limiter } from '../middleware/security.ts';
 import { exchangeToken } from '../services/access.service.ts';
 import { listVisitReports, submitReport } from '../services/alerts.service.ts';
 import { submitFeedback } from '../services/feedback.service.ts';
+import { getHospitalOfVisit } from '../services/hospitals.service.ts';
 import { listNotifications, markListRead, markRead } from '../services/notifications.service.ts';
 import { getJourney, getPatientVisit } from '../services/visits.service.ts';
 import { AppError } from '../utils/errors.ts';
@@ -25,6 +26,9 @@ export function patientRoutes() {
 
   router.get('/visit', async (_req, res) => {
     res.json({ data: await getPatientVisit(visitId(res)) });
+  });
+  router.get('/hospital', async (_req, res) => {
+    res.json({ data: await getHospitalOfVisit(visitId(res)) });
   });
   router.get('/journey', async (_req, res) => {
     res.json({ data: await getJourney(visitId(res)) });

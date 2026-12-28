@@ -1,4 +1,8 @@
-export const HOSPITAL_NAME = { ar: 'مستشفى الحياة التجريبي', en: 'Al Hayat Demo Hospital' } as const;
+/** The hospital that /display shows without a code, as it did before there were others. */
+export const DEFAULT_HOSPITAL_CODE = 'hayat';
+
+export const HOSPITAL_STATUSES = ['trial', 'active', 'inactive'] as const;
+export type HospitalStatus = (typeof HOSPITAL_STATUSES)[number];
 
 export const VISIT_STATUSES = [
   'registered',
@@ -19,13 +23,11 @@ export const INITIAL_STATUSES = ['registered', 'assessed', 'waiting'] as const;
 export const ALERT_STATUSES = ['submitted', 'acknowledged', 'under_review', 'reviewed'] as const;
 export type AlertStatus = (typeof ALERT_STATUSES)[number];
 
-export const USER_ROLES = ['nurse', 'admin'] as const;
+export const USER_ROLES = ['nurse', 'admin', 'super_admin'] as const;
 export type UserRole = (typeof USER_ROLES)[number];
 
-export const WAITING_AREAS = ['A', 'B'] as const;
-export type WaitingArea = (typeof WAITING_AREAS)[number];
-
-export const EXAM_ROOMS = [1, 2, 3] as const;
+/** Values of the old waiting_area column, which is no longer used. Areas are now rows in `waiting_areas`. */
+export const LEGACY_WAITING_AREAS = ['A', 'B'] as const;
 
 /** 1 is the highest. Always chosen by staff, never calculated, never shown to patients. */
 export const PRIORITIES = [1, 2, 3, 4, 5] as const;
