@@ -1,5 +1,5 @@
 import { Megaphone, Monitor, Plus, Search } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { VISIT_STATUSES, WAITING_AREAS } from '../../../shared/constants.ts';
 import type { NurseSummary, StaffAlert, StaffVisit, VisitAccess, VisitList } from '../../../shared/types.ts';
 import { StaffShell } from '../components/common/StaffShell.tsx';
@@ -9,6 +9,8 @@ import { AlertsPanel } from '../components/nurse/AlertsPanel.tsx';
 import { CallDialog, CreateVisitDialog, QrDialog } from '../components/nurse/dialogs.tsx';
 import { VisitDrawer } from '../components/nurse/VisitDrawer.tsx';
 import { useNow, usePoll } from '../hooks/usePoll.ts';
+import { newReportIds } from '../services/announcements.ts';
+import { chime } from '../services/speech.ts';
 import { common, statusLabels } from '../translations/common.ts';
 import { useI18n } from '../translations/i18n.tsx';
 import { nurseText as n } from '../translations/nurse.ts';
@@ -19,6 +21,17 @@ export function NurseDashboard() {
       <Board />
     </StaffShell>
   );
+}
+
+/** One chime per new report, also while the nurse is working in another tab. */
+function useReportChime(alerts: StaffAlert[] | undefined) {
+  const lastId = useRef<number | null>(null);
+  useEffect(() => {
+    if (!alerts) return;
+    const next = newReportIds(alerts, lastId.current);
+    lastId.current = next.lastId;
+    if (next.ids.length > 0) void chime();
+  }, [alerts]);
 }
 
 function Board() {
@@ -32,8 +45,9 @@ function Board() {
   const [access, setAccess] = useState<VisitAccess | null>(null);
 
   const params = new URLSearchParams({ status, ...(search.trim() && { search: search.trim() }), ...(area && { area }) }).toString();
-  const list = usePoll<VisitList>(['nurse', 'visits', params], `/nurse/visits?${params}`);
-  const alerts = usePoll<StaffAlert[]>(['nurse', 'alerts'], '/nurse/alerts');
+  const list = usePoll<VisitList>(['nurse', 'visits', params], `/nurse/visits?${params}`, { background: true });
+  const alerts = usePoll<StaffAlert[]>(['nurse', 'alerts'], '/nurse/alerts', { background: true });
+  useReportChime(alerts.data);
 
   const pending = list.data?.summary.pendingReports ?? 0;
   const title = `${tr(n.title)} | ${tr(common.brand)}`;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { PublicCalls } from '../shared/types.ts';
-import { pendingAnnouncements } from '../client/src/services/announcements.ts';
+import { newReportIds, pendingAnnouncements } from '../client/src/services/announcements.ts';
 import { pickVoice, speak, toSpoken } from '../client/src/services/speech.ts';
 
 const NOW = Date.parse('2026-01-01T12:00:00Z');
@@ -27,6 +27,26 @@ describe('announcements', () => {
     const reset = pendingAnnouncements(data(call(1)), 40);
     expect(reset).toEqual({ calls: [], lastId: 1 });
     expect(ids(data(call(2), [call(1)]), reset.lastId)).toEqual([2]);
+  });
+});
+
+describe('nurse report chime', () => {
+  const report = (id: number, status: 'submitted' | 'acknowledged' = 'submitted') => ({ id, status });
+  it('stays silent for reports present on first load, then chimes once per new report', () => {
+    const first = newReportIds([report(1), report(2)], null);
+    expect(first).toEqual({ ids: [], lastId: 2 });
+    const second = newReportIds([report(1), report(2), report(3)], first.lastId);
+    expect(second.ids).toEqual([3]);
+    expect(newReportIds([report(1), report(2), report(3)], second.lastId).ids).toEqual([]);
+  });
+  it('chimes after an empty first load, and ignores reports a colleague already acknowledged', () => {
+    expect(newReportIds([report(1)], newReportIds([], null).lastId).ids).toEqual([1]);
+    expect(newReportIds([report(4, 'acknowledged')], 3).ids).toEqual([]);
+  });
+  it('continues after a demo reset', () => {
+    const reset = newReportIds([report(1), report(2)], 9);
+    expect(reset).toEqual({ ids: [], lastId: 2 });
+    expect(newReportIds([report(3)], reset.lastId).ids).toEqual([3]);
   });
 });
 
