@@ -4,11 +4,12 @@ import type { PatientVisit } from '../shared/types.ts';
 import { messages } from '../server/services/notifications.service.ts';
 import { a11yText, notificationClip, statusClip, statusSpeech } from '../client/src/translations/accessibility.ts';
 import type { Lang, Text } from '../client/src/translations/i18n.tsx';
+import { feedbackText as f } from '../client/src/translations/feedback.ts';
 import { patientText as p } from '../client/src/translations/patient.ts';
 
 const trFor = (lang: Lang) => (text: Text, params?: Record<string, string | number>) => text[lang].replace(/\{(\w+)\}/g, (_, k: string) => String(params?.[k]));
 const visit = (change: Partial<PatientVisit>): PatientVisit => ({
-  publicVisitNumber: 'ER-101', status: 'waiting', waitingArea: null, assignedRoom: null, registeredAt: '', updatedAt: '', serverTime: '', ...change,
+  publicVisitNumber: 'ER-101', status: 'waiting', waitingArea: null, assignedRoom: null, registeredAt: '', updatedAt: '', feedbackGiven: false, serverTime: '', ...change,
 });
 
 /** Every recording and the exact words the app shows and speaks for it. */
@@ -29,6 +30,8 @@ export function scripts(lang: Lang): Record<string, string> {
   all['report-acknowledged'] = message(messages.reportAcknowledged());
   all['report-reviewed'] = message(messages.reportReviewed());
   all['report-unconfirmed'] = `${tr(p.unconfirmedTitle)}. ${tr(p.unconfirmedBody)}`;
+  all['feedback-question'] = `${tr(f.title)} ${tr(f.note)}`;
+  all['feedback-thanks'] = tr(f.thanksTitle);
   all.help = tr(a11yText.helpCard);
   return all;
 }

@@ -9,6 +9,7 @@ import { useI18n } from '../../translations/i18n.tsx';
 import { patientText as p, statusGuide } from '../../translations/patient.ts';
 import { statusIcons } from '../common/StatusPill.tsx';
 import { Button, Dialog, VisitNumber } from '../common/ui.tsx';
+import { FeedbackCard } from '../patient/FeedbackCard.tsx';
 import { ImmediateHelp } from '../patient/ReportDialog.tsx';
 import { SpeakButton } from './SpeakButton.tsx';
 
@@ -53,6 +54,7 @@ export function SimpleHome({ visit, latest, onReport, onJourney }: Props) {
         iconSize={56}
         className="flex min-h-28 w-full items-center gap-5 rounded-2xl border-2 border-navy bg-navy p-5 text-start text-2xl font-bold text-white"
       />
+      {done && <FeedbackCard simple given={visit.feedbackGiven} />}
       {!done && (
         <>
           <Tile icon={TriangleAlert} label={tr(p.conditionChanged)} hint={tr(p.conditionHint)} tone="border-danger bg-danger text-white" onClick={onReport} />

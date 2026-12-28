@@ -15,6 +15,8 @@ export type ErrorCode =
   | 'TOKEN_EXPIRED'
   | 'VISIT_COMPLETED'
   | 'NOT_CALLED'
+  | 'VISIT_NOT_COMPLETED'
+  | 'FEEDBACK_EXISTS'
   | 'OPEN_REPORTS'
   | 'REPORT_COOLDOWN'
   | 'INVALID_TRANSITION'
@@ -94,6 +96,7 @@ export type PatientVisit = {
   assignedRoom: number | null;
   registeredAt: string;
   updatedAt: string;
+  feedbackGiven: boolean;
   serverTime: string;
 };
 

@@ -1,7 +1,7 @@
 import { and, desc, eq, gt, ilike, isNull, ne, sql, type SQL } from 'drizzle-orm';
 import type { z } from 'zod';
 import { VISIT_STATUSES, type VisitStatus } from '../../shared/constants.ts';
-import { alerts, callEvents, notifications, statusUpdates, visitNumberSequence, visits } from '../../shared/schema.ts';
+import { alerts, callEvents, feedback, notifications, statusUpdates, visitNumberSequence, visits } from '../../shared/schema.ts';
 import type { JourneyStage, NurseSummary, PatientVisit, StaffVisit, VisitAccess, VisitList } from '../../shared/types.ts';
 import type { createVisitSchema, listVisitsSchema, updateLocationSchema } from '../../shared/validation.ts';
 import { db, type Tx } from '../database/db.ts';
@@ -208,8 +208,9 @@ export async function completeVisit(id: number, userId: number): Promise<StaffVi
 
 /** Lists each field by hand so new columns can never leak to patients by accident. */
 export async function getPatientVisit(id: number): Promise<PatientVisit> {
-  const [visit] = await db.select().from(visits).where(eq(visits.id, id));
-  if (!visit) throw notFound('Visit');
+  const [row] = await db.select({ visit: visits, feedbackId: feedback.id }).from(visits).leftJoin(feedback, eq(feedback.visitId, visits.id)).where(eq(visits.id, id));
+  if (!row) throw notFound('Visit');
+  const { visit } = row;
   return {
     publicVisitNumber: visit.publicVisitNumber,
     status: visit.currentStatus,
@@ -217,6 +218,7 @@ export async function getPatientVisit(id: number): Promise<PatientVisit> {
     assignedRoom: visit.assignedRoom,
     registeredAt: visit.registeredAt.toISOString(),
     updatedAt: visit.updatedAt.toISOString(),
+    feedbackGiven: row.feedbackId !== null,
     serverTime: new Date().toISOString(),
   };
 }

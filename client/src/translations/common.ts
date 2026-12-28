@@ -53,6 +53,8 @@ export const errorText: Record<ErrorCode | 'NETWORK', Text> = {
   TOKEN_EXPIRED: { ar: 'انتهت صلاحية رمز الزيارة.', en: 'This visit code has expired.' },
   VISIT_COMPLETED: { ar: 'هذه الزيارة مكتملة ولا يمكن تعديلها.', en: 'This visit is completed and can no longer change.' },
   NOT_CALLED: { ar: 'هذا المريض ليس في حالة نداء الآن.', en: 'This patient is not currently called.' },
+  VISIT_NOT_COMPLETED: { ar: 'يمكنك التقييم بعد انتهاء الزيارة.', en: 'You can rate the visit once it is completed.' },
+  FEEDBACK_EXISTS: { ar: 'وصل تقييم هذه الزيارة من قبل.', en: 'This visit was already rated.' },
   OPEN_REPORTS: { ar: 'راجع بلاغات تغيّر الحالة المفتوحة قبل إنهاء الزيارة.', en: 'Review the open condition reports before completing this visit.' },
   REPORT_COOLDOWN: { ar: 'وصل بلاغك السابق إلى الطاقم قبل لحظات.', en: 'Staff received your previous report moments ago.' },
   INVALID_TRANSITION: { ar: 'حدّث زميل هذا البلاغ قبلك. ظهرت الحالة الأحدث الآن.', en: 'A colleague already updated this report. The latest status is now shown.' },

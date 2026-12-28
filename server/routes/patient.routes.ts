@@ -1,9 +1,10 @@
 import { Router } from 'express';
-import { idSchema, patientAccessSchema, submitAlertSchema } from '../../shared/validation.ts';
+import { feedbackSchema, idSchema, patientAccessSchema, submitAlertSchema } from '../../shared/validation.ts';
 import { PATIENT_COOKIE, requirePatient, setSessionCookie, type PatientLocals } from '../middleware/auth.ts';
 import { limiter } from '../middleware/security.ts';
 import { exchangeToken } from '../services/access.service.ts';
 import { listVisitReports, submitReport } from '../services/alerts.service.ts';
+import { submitFeedback } from '../services/feedback.service.ts';
 import { listNotifications, markRead } from '../services/notifications.service.ts';
 import { getJourney, getPatientVisit } from '../services/visits.service.ts';
 import { AppError } from '../utils/errors.ts';
@@ -41,6 +42,10 @@ export function patientRoutes() {
   router.patch('/notifications/:id/read', async (req, res) => {
     await markRead(visitId(res), idSchema.parse(req.params).id);
     res.json({ data: { ok: true } });
+  });
+  router.post('/feedback', async (req, res) => {
+    await submitFeedback(visitId(res), feedbackSchema.parse(req.body));
+    res.status(201).json({ data: { ok: true } });
   });
   return router;
 }

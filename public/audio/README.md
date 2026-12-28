@@ -35,6 +35,8 @@ Some screens have no recording because they name a place the recording would not
 | `ar/report-acknowledged.mp3` | أكّد الطاقم استلام بلاغك. هذا التأكيد ليس تقييمًا طبيًا. |
 | `ar/report-reviewed.mp3` | سجّل أحد أفراد الطاقم أن بلاغك تمت مراجعته. |
 | `ar/report-unconfirmed.mp3` | لم يؤكد الطاقم استلام بلاغك بعد. توجّه إلى أقرب موظف الآن. |
+| `ar/feedback-question.mp3` | كيف كانت تجربتك اليوم؟ التقييم اختياري، ولا نطلب أي معلومات طبية. |
+| `ar/feedback-thanks.mp3` | وصل تقييمك. شكرًا لك |
 | `ar/help.mp3` | أحتاج مساعدة من فضلك |
 
 ## English (optional)
@@ -61,4 +63,6 @@ Some screens have no recording because they name a place the recording would not
 | `en/report-acknowledged.mp3` | Staff confirmed they received your report. This is not a medical assessment. |
 | `en/report-reviewed.mp3` | A staff member marked your report as reviewed. |
 | `en/report-unconfirmed.mp3` | Staff have not confirmed your report yet. Go to the nearest staff member now. |
+| `en/feedback-question.mp3` | How was your experience today? Rating is optional, and we do not ask for medical information. |
+| `en/feedback-thanks.mp3` | Your rating was received. Thank you |
 | `en/help.mp3` | I need help, please |

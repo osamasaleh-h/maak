@@ -8,6 +8,7 @@ import { SimpleHome } from '../components/accessibility/SimpleHome.tsx';
 import { SpeakButton } from '../components/accessibility/SpeakButton.tsx';
 import { statusIcons } from '../components/common/StatusPill.tsx';
 import { Brand, Button, ConnectionBanner, Dialog, LanguageToggle, Loading, VisitNumber } from '../components/common/ui.tsx';
+import { FeedbackCard } from '../components/patient/FeedbackCard.tsx';
 import { ImmediateHelp, ReportDialog } from '../components/patient/ReportDialog.tsx';
 import { UnconfirmedReport } from '../components/patient/UnconfirmedReport.tsx';
 import { JourneyTimeline, ReportTimeline } from '../components/patient/Timelines.tsx';
@@ -230,6 +231,8 @@ function Home({ visit, latest, onReport }: { visit: PatientVisit; latest?: Alert
           <ImmediateHelp />
         </section>
       )}
+
+      {done && <FeedbackCard given={visit.feedbackGiven} />}
 
       {latest && (
         <section className="card p-5">
