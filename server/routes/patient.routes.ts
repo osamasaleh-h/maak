@@ -1,11 +1,11 @@
 import { Router } from 'express';
-import { feedbackSchema, idSchema, patientAccessSchema, submitAlertSchema } from '../../shared/validation.ts';
+import { feedbackSchema, idSchema, patientAccessSchema, readNotificationsSchema, submitAlertSchema } from '../../shared/validation.ts';
 import { PATIENT_COOKIE, requirePatient, setSessionCookie, type PatientLocals } from '../middleware/auth.ts';
 import { limiter } from '../middleware/security.ts';
 import { exchangeToken } from '../services/access.service.ts';
 import { listVisitReports, submitReport } from '../services/alerts.service.ts';
 import { submitFeedback } from '../services/feedback.service.ts';
-import { listNotifications, markRead } from '../services/notifications.service.ts';
+import { listNotifications, markListRead, markRead } from '../services/notifications.service.ts';
 import { getJourney, getPatientVisit } from '../services/visits.service.ts';
 import { AppError } from '../utils/errors.ts';
 
@@ -38,6 +38,10 @@ export function patientRoutes() {
   });
   router.get('/notifications', async (_req, res) => {
     res.json({ data: await listNotifications(visitId(res)) });
+  });
+  router.patch('/notifications/read', async (req, res) => {
+    await markListRead(visitId(res), readNotificationsSchema.parse(req.body).upToId);
+    res.json({ data: { ok: true } });
   });
   router.patch('/notifications/:id/read', async (req, res) => {
     await markRead(visitId(res), idSchema.parse(req.params).id);

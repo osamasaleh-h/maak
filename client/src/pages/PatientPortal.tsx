@@ -142,7 +142,10 @@ function Portal() {
   const compact = tab === 'map';
   const stale = connection.state !== 'connected';
   // Only while the call still applies: staff may have moved the visit on since.
-  const call = v.status === 'called' ? notifications.data?.find((n) => n.type === 'called' && !n.readAt) : undefined;
+  // Only the newest call counts: after a second call, the first one must not come back.
+  const newestCall = v.status === 'called' ? notifications.data?.find((n) => n.type === 'called') : undefined;
+  const call = newestCall?.readAt ? undefined : newestCall;
+  const unread = notifications.data?.filter((n) => !n.readAt).length ?? 0;
 
   return (
     <div className="mx-auto min-h-dvh max-w-xl bg-surface pb-28">
@@ -184,7 +187,7 @@ function Portal() {
             {v.status !== 'completed' && <ImmediateHelp />}
           </>
         ) : (
-          <MyVisit journey={journey.data} reports={reports.data} notifications={notifications.data} />
+          <MyVisit journey={journey.data} reports={reports.data} notifications={notifications.data} activeCallId={call?.id} checkedAt={notifications.dataUpdatedAt} />
         )}
         <p className="pt-2 text-center text-sm text-muted">{tr(common.demoNotice)}</p>
       </main>
@@ -198,7 +201,15 @@ function Portal() {
             onClick={() => (id === 'map' ? openMap() : openTab(id))}
             className={`flex min-h-16 flex-1 flex-col items-center justify-center border-t-[3px] font-semibold ${tab === id ? 'border-teal-deep text-teal-deep' : 'border-transparent text-muted'}`}
           >
-            <Icon aria-hidden size={24} /> {tr(label)}
+            <span className="relative">
+              <Icon aria-hidden size={24} />
+              {id === 'visit' && unread > 0 && (
+                <span className="absolute -top-1.5 start-4 grid h-5 min-w-5 place-items-center rounded-full bg-danger px-1 text-xs font-bold text-white tabular-nums">
+                  <span aria-hidden>{unread}</span><span className="sr-only">{tr(p.unreadCount, { n: unread })}</span>
+                </span>
+              )}
+            </span>
+            {tr(label)}
           </button>
         ))}
       </nav>
@@ -280,8 +291,20 @@ function Home({ stale, visit, journey, latest, onReport, onMap }: { stale: boole
   );
 }
 
-function MyVisit({ journey, reports, notifications }: { journey?: JourneyStage[]; reports?: AlertTimeline[]; notifications?: PatientNotification[] }) {
+type MyVisitProps = { journey?: JourneyStage[]; reports?: AlertTimeline[]; notifications?: PatientNotification[]; activeCallId?: number; checkedAt: number };
+function MyVisit({ journey, reports, notifications, activeCallId, checkedAt }: MyVisitProps) {
   const { tr, lang, time } = useI18n();
+  const client = useQueryClient();
+  // Seeing the list marks it read. Items keep their "new" label until the patient leaves this tab.
+  const [seenAsNew] = useState(() => new Set<number>());
+  notifications?.forEach((n) => { if (!n.readAt) seenAsNew.add(n.id); });
+  const newestUnread = notifications?.find((n) => !n.readAt && n.id !== activeCallId)?.id;
+  useEffect(() => {
+    if (newestUnread === undefined) return;
+    // A failure needs no message: `checkedAt` changes with the next refresh, which tries again.
+    void api.patch('/patient/notifications/read', { upToId: newestUnread })
+      .then(() => client.invalidateQueries({ queryKey: ['patient', 'notifications'] }), () => {});
+  }, [newestUnread, checkedAt, client]);
   if (!journey || !reports || !notifications) return <Loading />;
   return (
     <>
@@ -300,7 +323,8 @@ function MyVisit({ journey, reports, notifications }: { journey?: JourneyStage[]
               <li key={n.id} className="flex gap-3 py-3">
                 <Bell aria-hidden size={20} className="mt-1 shrink-0 text-teal-deep" />
                 <div>
-                  <p className="font-medium">{lang === 'ar' ? n.messageAr : n.messageEn}</p>
+                  {seenAsNew.has(n.id) && <p className="mb-0.5 inline-block rounded bg-teal-deep px-2 text-sm font-bold text-white">{tr(p.isNew)}</p>}
+                  <p className={seenAsNew.has(n.id) ? 'font-bold' : 'font-medium'}>{lang === 'ar' ? n.messageAr : n.messageEn}</p>
                   <p className="text-sm text-muted">{time(n.createdAt)}</p>
                 </div>
               </li>

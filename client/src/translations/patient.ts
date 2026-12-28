@@ -51,6 +51,8 @@ export const patientText = {
   journey: { ar: 'مراحل زيارتك', en: 'Your visit stages' },
   journeyNote: { ar: 'قد تختلف المراحل من مريض إلى آخر، ويحددها الطاقم.', en: 'Stages differ between patients and are decided by staff.' },
   notifications: { ar: 'الإشعارات', en: 'Notifications' },
+  unreadCount: { ar: '{n} إشعارات غير مقروءة', en: '{n} unread notifications' },
+  isNew: { ar: 'جديد', en: 'New' },
   noNotifications: { ar: 'لا توجد إشعارات بعد. ستظهر هنا أثناء فتح هذه الصفحة.', en: 'No notifications yet. They appear here while this page is open.' },
   calledTitle: { ar: 'حان دورك', en: 'You have been called' },
   onMyWay: { ar: 'فهمت، سأتوجه الآن', en: 'Understood, going now' },
