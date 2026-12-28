@@ -5,14 +5,14 @@ import type { PatientVisit } from '../../../../shared/types.ts';
 import { useDisplaySettings } from '../../hooks/useDisplaySettings.tsx';
 import { useSpeech } from '../../hooks/useSpeech.ts';
 import { useI18n } from '../../translations/i18n.tsx';
-import { mapText as m, stepText } from '../../translations/map.ts';
+import { mapText as m, routeClip, routeText, stepText } from '../../translations/map.ts';
 import { SpeakButton } from '../accessibility/SpeakButton.tsx';
 
 const svgPath = (nodes: readonly string[]) => nodes.map((node, i) => `${i ? 'L' : 'M'}${pointOf(node).x} ${pointOf(node).y}`).join('');
 const corridors = [...CORRIDOR_EDGES, ['south', 'entrance'], ['north', 'exit']].map(svgPath).join('');
 
 /** Where staff last placed the patient. Only a starting suggestion: the map cannot see where anyone is. */
-function suggestedStart(visit: PatientVisit): LocationId | '' {
+export function suggestedStart(visit: PatientVisit): LocationId | '' {
   if (visit.assignedRoom && visit.status === 'in_examination') return roomLocation(visit.assignedRoom);
   if (visit.waitingArea && ['waiting', 'called'].includes(visit.status)) return waitingAreaLocation(visit.waitingArea);
   return '';
@@ -20,73 +20,90 @@ function suggestedStart(visit: PatientVisit): LocationId | '' {
 const suggestedEnd = (visit: PatientVisit): LocationId | '' =>
   visit.status === 'called' && visit.assignedRoom ? roomLocation(visit.assignedRoom) : '';
 
-/** Starts over with new suggestions when staff move or call the patient. */
-export function HospitalMap({ visit }: { visit: PatientVisit }) {
-  return <RouteFinder key={`${visit.status}-${visit.waitingArea}-${visit.assignedRoom}`} visit={visit} />;
+/**
+ * Starts over with new suggestions when staff move or call the patient. In that case the new route is shown
+ * but not read out, because the call itself is being announced at that moment.
+ */
+export function HospitalMap({ visit, destination }: { visit: PatientVisit; destination?: LocationId }) {
+  const place = `${visit.status}-${visit.waitingArea}-${visit.assignedRoom}`;
+  const [openedAt] = useState(place);
+  return <RouteFinder key={place} visit={visit} destination={place === openedAt ? destination : undefined} quiet={place !== openedAt} />;
 }
 
-function RouteFinder({ visit }: { visit: PatientVisit }) {
+function RouteFinder({ visit, destination, quiet }: { visit: PatientVisit; destination?: LocationId; quiet: boolean }) {
   const { tr } = useI18n();
   const { settings } = useDisplaySettings();
   const { say, stop } = useSpeech();
   const [from, setFrom] = useState(() => suggestedStart(visit));
-  const [to, setTo] = useState(() => suggestedEnd(visit));
+  const [to, setTo] = useState(() => destination ?? suggestedEnd(visit));
   const path = from && to ? findRoute(from, to) : null;
   const steps = path ? routeSteps(path) : [];
-  const lines = steps.map((step) => stepText(step, tr));
-  const speech = path && (lines.length ? lines.join(' ') : tr(m.same));
+  const speech = from && to ? routeText(from, to, tr) : null;
+  const clip = from && to ? routeClip(from, to) : undefined;
 
-  const spoken = useRef<string | null>(null);
+  const spoken = useRef<string | null>(quiet ? speech : null);
   useEffect(() => {
     if (!settings.voice || !speech || spoken.current === speech) return;
     spoken.current = speech;
-    void say(speech);
-  }, [settings.voice, speech, say]);
+    void say(speech, clip);
+  }, [settings.voice, speech, clip, say]);
   useEffect(() => stop, [stop]);
+
+  const pick = (choose: (id: LocationId) => void) => (id: LocationId) => {
+    choose(id);
+    // The drawing is above the lists, so bring the new route into view.
+    window.scrollTo(0, 0);
+  };
 
   const picker = (label: string, value: LocationId | '', choose: (id: LocationId) => void) => (
     <label className="block">
       <span className="mb-1 block font-semibold">{label}</span>
-      <select value={value} onChange={(event) => choose(event.target.value as LocationId)} className="min-h-14 w-full rounded-lg border-2 border-line bg-white px-3 text-lg font-medium">
+      <select value={value} onChange={(event) => pick(choose)(event.target.value as LocationId)} className="min-h-14 w-full rounded-lg border-2 border-line bg-white px-3 text-lg font-medium">
         <option value="" disabled>{tr(m.choose)}</option>
         {HOSPITAL_LOCATIONS.map(({ id, name }) => <option key={id} value={id}>{tr(name)}</option>)}
       </select>
     </label>
   );
 
+  const pickers = (
+    <section key="pickers" className="card space-y-4 p-5">
+      <h2 className="text-xl font-bold">{tr(path ? m.change : m.title)}</h2>
+      {picker(tr(m.from), from, setFrom)}
+      {picker(tr(m.to), to, setTo)}
+      <p className="text-muted">{tr(m.tapHint)}</p>
+    </section>
+  );
+  const drawing = (
+    <section key="drawing" className="card p-2">
+      <Drawing from={from} to={to} path={path} onPick={pick(setTo)} />
+      <p className="flex items-center justify-center gap-2 pt-1 text-center text-sm font-medium text-amber-deep">
+        <MapPinOff aria-hidden size={18} className="shrink-0" /> {tr(m.noTracking)}
+      </p>
+    </section>
+  );
+
   return (
     <>
-      <section className="card space-y-4 p-5">
-        <h2 className="text-2xl font-bold">{tr(m.title)}</h2>
-        <p className="flex items-start gap-3 rounded-xl bg-amber-wash p-4 font-medium text-amber-deep">
-          <MapPinOff aria-hidden size={22} className="mt-0.5 shrink-0" /> {tr(m.noTracking)}
-        </p>
-        {picker(tr(m.from), from, setFrom)}
-        {picker(tr(m.to), to, setTo)}
-        <p className="text-muted">{tr(m.tapHint)}</p>
-      </section>
-
+      {path ? drawing : pickers}
       {speech && (
-        <section aria-live="polite" className="card space-y-4 p-5">
+        <section key="steps" aria-live="polite" className="card space-y-4 p-5">
           <h2 className="text-xl font-bold">{tr(m.steps)}</h2>
           {steps.length === 0 ? <p className="text-lg">{tr(m.same)}</p> : (
             <ol className="space-y-3">
               {steps.map((step, i) => (
                 <li key={i} className="flex items-center gap-4 text-lg font-medium">
-                  <StepIcon step={step} /> <span>{lines[i]}</span>
+                  <StepIcon step={step} /> <span>{stepText(step, tr)}</span>
                 </li>
               ))}
             </ol>
           )}
-          <SpeakButton text={speech} />
+          <SpeakButton text={speech} clip={clip} />
           <p className="text-muted">{tr(m.askStaff)}</p>
         </section>
       )}
 
-      <section className="card p-3">
-        <Drawing from={from} to={to} path={path} onPick={setTo} />
-        <p className="mt-2 text-center text-sm text-muted">{tr(m.fictional)}</p>
-      </section>
+      {path ? pickers : drawing}
+      <p className="text-center text-sm text-muted">{tr(m.fictional)}</p>
     </>
   );
 }
@@ -103,7 +120,7 @@ function Drawing({ from, to, path, onPick }: DrawingProps) {
   const { tr, lang } = useI18n();
   const label = from && to ? tr(m.mapLabel, { from: tr(locationById(from).name), to: tr(locationById(to).name) }) : tr(m.title);
   return (
-    <svg viewBox={`0 0 ${MAP_SIZE.width} ${MAP_SIZE.height}`} role="img" aria-label={label} className="h-auto w-full select-none">
+    <svg viewBox={`0 0 ${MAP_SIZE.width} ${MAP_SIZE.height}`} role="img" aria-label={label} className="mx-auto max-h-[56dvh] w-full select-none">
       <path d={corridors} fill="none" strokeWidth={30} strokeLinecap="square" className="stroke-line" />
       {HOSPITAL_LOCATIONS.map(({ id, box, label: name }) => {
         const chosen = id === to ? 'fill-teal-deep stroke-teal-deep' : id === from ? 'fill-navy stroke-navy' : 'fill-white stroke-muted';

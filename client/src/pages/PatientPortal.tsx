@@ -15,6 +15,8 @@ import { HospitalMap } from '../components/patient/HospitalMap.tsx';
 import { JourneyTimeline, ReportTimeline } from '../components/patient/Timelines.tsx';
 import { DisplaySettingsProvider, EASY, NORMAL, useDisplaySettings } from '../hooks/useDisplaySettings.tsx';
 import { usePoll } from '../hooks/usePoll.ts';
+import type { LocationId } from '../../../shared/hospital.ts';
+import { cancelCallAnnouncement } from '../services/speech.ts';
 import { useNotificationVoice, useSpeech } from '../hooks/useSpeech.ts';
 import { api, ApiError } from '../services/api.ts';
 import { a11yText as a, notificationClip, placeText, statusClip, statusSpeech } from '../translations/accessibility.ts';
@@ -94,6 +96,8 @@ function Portal() {
   const [adjusting, setAdjusting] = useState(false);
   const [tab, setTab] = useState<Tab>('home');
   const [reporting, setReporting] = useState(false);
+  /** A new id opens the map afresh, with its route read out again. */
+  const [mapRequest, setMapRequest] = useState<{ id: number; destination?: LocationId }>({ id: 0 });
 
   const visit = usePoll<PatientVisit>(['patient', 'visit'], '/patient/visit');
   const ready = Boolean(visit.data);
@@ -124,6 +128,13 @@ function Portal() {
     setTab(next);
     window.scrollTo(0, 0);
   };
+  const openMap = (destination?: LocationId) => {
+    if (destination || (v.status === 'called' && v.assignedRoom && v.waitingArea)) cancelCallAnnouncement();
+    setMapRequest((last) => ({ id: last.id + 1, destination }));
+    openTab('map');
+  };
+  // The map needs the height: its whole route should fit on a phone without scrolling.
+  const compact = tab === 'map';
   // Only while the call still applies: staff may have moved the visit on since.
   const call = v.status === 'called' ? notifications.data?.find((n) => n.type === 'called' && !n.readAt) : undefined;
 
@@ -132,6 +143,7 @@ function Portal() {
       <header className="bg-navy text-white">
         <div className="flex items-center justify-between px-4 py-2">
           <Brand light />
+          {compact && <h1><VisitNumber className="text-xl font-bold">{v.publicVisitNumber}</VisitNumber></h1>}
           <div className="flex items-center">
             <button type="button" aria-label={tr(a.settings)} title={tr(a.settings)} onClick={() => setAdjusting(true)} className="grid size-11 place-items-center rounded-lg hover:bg-white/10">
               <Settings2 aria-hidden size={22} />
@@ -139,6 +151,7 @@ function Portal() {
             <LanguageToggle light />
           </div>
         </div>
+        {!compact && (<>
         <div className="flex items-end justify-between gap-4 px-5 pt-2 pb-5">
           <div>
             <p className="text-white/80">{tr(p.visitNumber)}</p>
@@ -149,18 +162,19 @@ function Portal() {
         <button type="button" aria-pressed={settings.simple} onClick={toggleEasy} className="flex min-h-14 w-full items-center justify-center gap-3 bg-teal-deep px-4 py-2 text-lg font-bold">
           <Accessibility aria-hidden size={28} className="shrink-0" /> {tr(settings.simple ? a.turnOff : a.turnOn)}
         </button>
+        </>)}
       </header>
       <ConnectionBanner queries={[visit, ...(ready ? [journey, reports, notifications] : [])]} />
 
-      <main className="space-y-4 p-4">
+      <main className={compact ? 'space-y-3 p-3' : 'space-y-4 p-4'}>
         <UnconfirmedReport reports={reports.data} />
         {tab === 'home' && settings.simple ? (
-          <SimpleHome visit={v} latest={reports.data?.[0]} onReport={() => setReporting(true)} onJourney={() => openTab('visit')} onMap={() => openTab('map')} />
+          <SimpleHome visit={v} latest={reports.data?.[0]} onReport={() => setReporting(true)} onJourney={() => openTab('visit')} onMap={() => openMap()} />
         ) : tab === 'home' ? (
-          <Home visit={v} latest={reports.data?.[0]} onReport={() => setReporting(true)} onMap={() => openTab('map')} />
+          <Home visit={v} latest={reports.data?.[0]} onReport={() => setReporting(true)} onMap={() => openMap()} />
         ) : tab === 'map' ? (
           <>
-            <HospitalMap visit={v} />
+            <HospitalMap key={mapRequest.id} visit={v} destination={mapRequest.destination} />
             {v.status !== 'completed' && <ImmediateHelp />}
           </>
         ) : (
@@ -175,7 +189,7 @@ function Portal() {
             key={id}
             type="button"
             aria-current={tab === id ? 'page' : undefined}
-            onClick={() => openTab(id)}
+            onClick={() => (id === 'map' ? openMap() : openTab(id))}
             className={`flex min-h-16 flex-1 flex-col items-center justify-center border-t-[3px] font-semibold ${tab === id ? 'border-teal-deep text-teal-deep' : 'border-transparent text-muted'}`}
           >
             <Icon aria-hidden size={24} /> {tr(label)}
@@ -185,7 +199,7 @@ function Portal() {
 
       {adjusting && <SettingsDialog onClose={() => setAdjusting(false)} />}
       {reporting && <ReportDialog onClose={() => setReporting(false)} />}
-      {call && <CallDialog key={call.id} call={call} room={v.assignedRoom} onMap={() => openTab('map')} />}
+      {call && <CallDialog key={call.id} call={call} room={v.assignedRoom} onMap={() => openMap()} />}
     </div>
   );
 }

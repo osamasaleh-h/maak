@@ -37,6 +37,12 @@ Some screens have no recording because they name a place the recording would not
 | `ar/report-unconfirmed.mp3` | لم يؤكد الطاقم استلام بلاغك بعد. توجّه إلى أقرب موظف الآن. |
 | `ar/feedback-question.mp3` | كيف كانت تجربتك اليوم؟ التقييم اختياري، ولا نطلب أي معلومات طبية. |
 | `ar/feedback-thanks.mp3` | وصل تقييمك. شكرًا لك |
+| `ar/route-A-1.mp3` | اخرج من منطقة الانتظار A وانعطف يسارًا. عند التقاطع القريب من غرفة الفحص 2، انعطف يسارًا. ستجد غرفة الفحص 1 على يمينك. |
+| `ar/route-A-2.mp3` | اخرج من منطقة الانتظار A وانعطف يسارًا. عند التقاطع القريب من غرفة الفحص 2، انعطف يسارًا. ستجد غرفة الفحص 2 على يمينك. |
+| `ar/route-A-3.mp3` | اخرج من منطقة الانتظار A وانعطف يسارًا. عند التقاطع القريب من غرفة الفحص 2، انعطف يمينًا. ستجد غرفة الفحص 3 على يسارك. |
+| `ar/route-B-1.mp3` | اخرج من منطقة الانتظار B وانعطف يمينًا. عند التقاطع القريب من غرفة الفحص 2، انعطف يسارًا. ستجد غرفة الفحص 1 على يمينك. |
+| `ar/route-B-2.mp3` | اخرج من منطقة الانتظار B وانعطف يمينًا. عند التقاطع القريب من غرفة الفحص 2، انعطف يسارًا. ستجد غرفة الفحص 2 على يمينك. |
+| `ar/route-B-3.mp3` | اخرج من منطقة الانتظار B وانعطف يمينًا. عند التقاطع القريب من غرفة الفحص 2، انعطف يمينًا. ستجد غرفة الفحص 3 على يسارك. |
 | `ar/help.mp3` | أحتاج مساعدة من فضلك |
 
 ## English (optional)
@@ -65,4 +71,10 @@ Some screens have no recording because they name a place the recording would not
 | `en/report-unconfirmed.mp3` | Staff have not confirmed your report yet. Go to the nearest staff member now. |
 | `en/feedback-question.mp3` | How was your experience today? Rating is optional, and we do not ask for medical information. |
 | `en/feedback-thanks.mp3` | Your rating was received. Thank you |
+| `en/route-A-1.mp3` | Leave Waiting Area A and turn left. At the junction near Examination Room 2, turn left. Examination Room 1 is on your right. |
+| `en/route-A-2.mp3` | Leave Waiting Area A and turn left. At the junction near Examination Room 2, turn left. Examination Room 2 is on your right. |
+| `en/route-A-3.mp3` | Leave Waiting Area A and turn left. At the junction near Examination Room 2, turn right. Examination Room 3 is on your left. |
+| `en/route-B-1.mp3` | Leave Waiting Area B and turn right. At the junction near Examination Room 2, turn left. Examination Room 1 is on your right. |
+| `en/route-B-2.mp3` | Leave Waiting Area B and turn right. At the junction near Examination Room 2, turn left. Examination Room 2 is on your right. |
+| `en/route-B-3.mp3` | Leave Waiting Area B and turn right. At the junction near Examination Room 2, turn right. Examination Room 3 is on your left. |
 | `en/help.mp3` | I need help, please |

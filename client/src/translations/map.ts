@@ -1,4 +1,4 @@
-import { locationById, type RouteStep, type Turn } from '../../../shared/hospital.ts';
+import { findRoute, locationById, routeSteps, type LocationId, type RouteStep, type Turn } from '../../../shared/hospital.ts';
 import type { Text } from './i18n.tsx';
 
 export const mapText = {
@@ -7,9 +7,10 @@ export const mapText = {
   tileHint: { ar: 'كيف أصل؟', en: 'How do I get there?' },
   toRoom: { ar: 'الطريق إلى غرفة الفحص\u00a0{room}', en: 'Way to Examination Room\u00a0{room}' },
   noTracking: {
-    ar: 'هذه الخريطة لا تتبّع موقعك ولا تعرف أين أنت. اختر مكانك بنفسك.',
-    en: 'This map does not track your location or know where you are. Choose your place yourself.',
+    ar: 'الخريطة لا تتبّع موقعك. غيّر مكانك من القائمة.',
+    en: 'The map does not track your location. Change your place in the list.',
   },
+  change: { ar: 'تغيير الطريق', en: 'Change the route' },
   fictional: { ar: 'مخطط خيالي للعرض التجريبي', en: 'Fictional floor plan for the demonstration' },
   from: { ar: 'أين أنت الآن؟', en: 'Where are you now?' },
   to: { ar: 'إلى أين تريد الذهاب؟', en: 'Where do you want to go?' },
@@ -47,4 +48,17 @@ export function stepText(step: RouteStep, tr: Tr): string {
   if (step.kind === 'arrive') return tr(arrive[step.turn], { place });
   const outside = step.place === 'entrance' || step.place === 'exit';
   return tr(outside ? begin : leave[step.turn], { place });
+}
+
+/** The whole route as one message, on screen and aloud. */
+export function routeText(from: LocationId, to: LocationId, tr: Tr): string {
+  const steps = routeSteps(findRoute(from, to));
+  return steps.length ? steps.map((step) => stepText(step, tr)).join(' ') : tr(mapText.same);
+}
+
+/** Recordings exist only for the routes patients are called along: a waiting area to an examination room. */
+export function routeClip(from: LocationId, to: LocationId): string | undefined {
+  const area = /^waiting-([ab])$/.exec(from)?.[1];
+  const room = /^room-(\d)$/.exec(to)?.[1];
+  return area && room ? `route-${area.toUpperCase()}-${room}` : undefined;
 }

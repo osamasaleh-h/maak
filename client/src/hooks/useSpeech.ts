@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { PatientNotification } from '../../../shared/types.ts';
-import { chime, isSpeaking, speak, stopSpeaking, subscribeSpeaking, type SpeechOutcome } from '../services/speech.ts';
+import { announceCall, isSpeaking, speak, stopSpeaking, subscribeSpeaking, type SpeechOutcome } from '../services/speech.ts';
 import { notificationClip } from '../translations/accessibility.ts';
 import { useI18n } from '../translations/i18n.tsx';
 
@@ -29,13 +29,12 @@ export function useNotificationVoice(notifications: PatientNotification[] | unde
     if (previous === null) return;
     const fresh = notifications.filter((n) => n.id > previous).sort((a, b) => a.id - b.id);
     if (fresh.length === 0) return;
-    void (async () => {
-      if (fresh.some((n) => n.type === 'called')) await chime();
-      if (!enabled) return;
-      await speak(fresh.map((n) => {
-        const text = lang === 'ar' ? n.messageAr : n.messageEn;
-        return { text, lang, clip: notificationClip(n.type, text) };
-      }));
-    })();
+    const parts = fresh.map((n) => {
+      const text = lang === 'ar' ? n.messageAr : n.messageEn;
+      return { text, lang, clip: notificationClip(n.type, text) };
+    });
+    // The chime marks a call even when voice is off.
+    if (fresh.some((n) => n.type === 'called')) void announceCall(enabled ? parts : []);
+    else if (enabled) void speak(parts);
   }, [notifications, enabled, lang]);
 }

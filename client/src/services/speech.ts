@@ -152,6 +152,21 @@ export function whenQuiet(action: () => void): () => void {
   return cancel;
 }
 
+let pendingCall: symbol | null = null;
+/** Chimes, then reads the call. Between the two, `cancelCallAnnouncement` can still stop it. */
+export async function announceCall(parts: Utterance[]): Promise<void> {
+  const mine = Symbol();
+  pendingCall = mine;
+  await chime();
+  if (pendingCall !== mine) return;
+  pendingCall = null;
+  if (parts.length > 0) await speak(parts);
+}
+/** The patient already opened the route, so its directions must not be cut off by the call. */
+export function cancelCallAnnouncement() {
+  pendingCall = null;
+}
+
 let context: AudioContext | null = null;
 /** Two soft notes before an announcement. Also marks a call when no voice is available. */
 export async function chime(): Promise<void> {

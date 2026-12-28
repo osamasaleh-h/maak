@@ -5,6 +5,7 @@ import { messages } from '../server/services/notifications.service.ts';
 import { a11yText, notificationClip, statusClip, statusSpeech } from '../client/src/translations/accessibility.ts';
 import type { Lang, Text } from '../client/src/translations/i18n.tsx';
 import { feedbackText as f } from '../client/src/translations/feedback.ts';
+import { routeClip, routeText } from '../client/src/translations/map.ts';
 import { patientText as p } from '../client/src/translations/patient.ts';
 
 const trFor = (lang: Lang) => (text: Text, params?: Record<string, string | number>) => text[lang].replace(/\{(\w+)\}/g, (_, k: string) => String(params?.[k]));
@@ -32,6 +33,7 @@ export function scripts(lang: Lang): Record<string, string> {
   all['report-unconfirmed'] = `${tr(p.unconfirmedTitle)}. ${tr(p.unconfirmedBody)}`;
   all['feedback-question'] = `${tr(f.title)} ${tr(f.note)}`;
   all['feedback-thanks'] = tr(f.thanksTitle);
+  for (const area of ['waiting-a', 'waiting-b'] as const) for (const room of ['room-1', 'room-2', 'room-3'] as const) all[routeClip(area, room)!] = routeText(area, room, tr);
   all.help = tr(a11yText.helpCard);
   return all;
 }
@@ -50,6 +52,13 @@ describe('recording scripts', () => {
     expect(statusClip(visit({ status: 'registered', waitingArea: 'A' }), tr)).toBeUndefined();
     expect(statusClip(visit({ status: 'called', waitingArea: 'A' }), tr)).toBeUndefined();
     expect(statusClip(visit({ status: 'called' }), tr)).toBeUndefined();
+  });
+
+  it('has a recording name for the six called routes only', () => {
+    expect(Object.keys(scripts('en')).filter((k) => k.startsWith('route-'))).toEqual(['route-A-1', 'route-A-2', 'route-A-3', 'route-B-1', 'route-B-2', 'route-B-3']);
+    expect(routeClip('entrance', 'room-1')).toBeUndefined();
+    expect(routeClip('waiting-a', 'laboratory')).toBeUndefined();
+    expect(routeClip('room-1', 'waiting-a')).toBeUndefined();
   });
 
   it('lists the exact words for each file in public/audio/README.md', () => {
@@ -139,6 +148,19 @@ describe('playing recordings', () => {
     expect({ finished, paused }).toEqual({ finished: false, paused: 1 });
     expect(await second).toBe('done');
     expect(spoken).toEqual([]);
+  });
+
+  it('lets directions opened during the chime win over the call announcement', async () => {
+    vi.stubGlobal('AudioContext', undefined);
+    const { announceCall, cancelCallAnnouncement, speak } = await loadSpeech();
+    const call = announceCall([{ text: 'call', lang: 'ar' }]);
+    cancelCallAnnouncement();
+    const directions = speak({ text: 'directions', lang: 'ar' });
+    await call;
+    expect(await directions).toBe('done');
+    expect(spoken).toEqual(['directions']);
+    await announceCall([{ text: 'next call', lang: 'ar' }]);
+    expect(spoken).toEqual(['directions', 'next call']);
   });
 
   it('falls back to the device voice when the recording fails', async () => {
