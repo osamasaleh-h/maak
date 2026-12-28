@@ -7,7 +7,7 @@ When a recording exists it plays first. If it is missing or fails, the phone's o
 - Save each file as MP3 under `public/audio/`, using the name shown.
 - Run `npm run build` afterwards (restart `npm run dev` if you use it). Files added later are not picked up until then.
 - Say the area letter A as "إيه" and B as "بي".
-- Record your own voices. Do not use recordings you have no right to share.
+- The files in `ar/` now are the Windows voice Microsoft Hoda (ar-EG), made on a team laptop. Replace any of them with your own recording under the same name. Do not use recordings you have no right to share.
 
 Some screens have no recording because they name a place the recording would not, such as "under examination" with a room number. The phone's own voice reads those.
 
