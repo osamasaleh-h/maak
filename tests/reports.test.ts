@@ -118,7 +118,7 @@ describe('reports nobody has acknowledged', () => {
   });
 
   it('reads the reminder time from the environment, defaults to 120 and rejects unusable values', () => {
-    const parse = (value?: string) => envSchema.safeParse({ DATABASE_URL: 'x', REPORT_REMINDER_SECONDS: value });
+    const parse = (value?: string) => envSchema.safeParse({ DATABASE_URL: 'x', MULTI_DATABASE_URL: 'y', REPORT_REMINDER_SECONDS: value });
     expect(parse().data?.REPORT_REMINDER_SECONDS).toBe(120);
     expect(parse('45').data?.REPORT_REMINDER_SECONDS).toBe(45);
     for (const bad of ['', '0', '-5', '9', '3601', '1.5', 'soon']) expect(parse(bad).success).toBe(false);
