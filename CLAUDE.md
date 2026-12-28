@@ -43,6 +43,8 @@ Changing requests need the `x-tawari-request` header and a matching Origin. `ser
 
 The hospital map has no endpoint. Places, corridors, shortest path and directions are in `shared/hospital.ts`, so routes also work while the connection is down. The `hospital_locations`, `hospital_edges` and `faq` tables are still unused.
 
+The administrative assistant has no endpoint either, so questions never leave the phone. `services/assistant.ts` matches typed text with word lists; `translations/assistant.ts` holds the fixed answers. It is labelled as not AI. Anything medical or unmatched goes to staff, and the medical check runs first. Never send, store or log a question, and do not add voice typing: browsers send the audio to an outside service.
+
 ## Conventions
 
 - Import with the `.ts` / `.tsx` extension.

@@ -12,7 +12,7 @@ const svgPath = (nodes: readonly string[]) => nodes.map((node, i) => `${i ? 'L' 
 const corridors = [...CORRIDOR_EDGES, ['south', 'entrance'], ['north', 'exit']].map(svgPath).join('');
 
 /** Where staff last placed the patient. Only a starting suggestion: the map cannot see where anyone is. */
-export function suggestedStart(visit: PatientVisit): LocationId | '' {
+function suggestedStart(visit: PatientVisit): LocationId | '' {
   if (visit.assignedRoom && visit.status === 'in_examination') return roomLocation(visit.assignedRoom);
   if (visit.waitingArea && ['waiting', 'called'].includes(visit.status)) return waitingAreaLocation(visit.waitingArea);
   return '';
@@ -34,7 +34,8 @@ function RouteFinder({ visit, destination, quiet }: { visit: PatientVisit; desti
   const { tr } = useI18n();
   const { settings } = useDisplaySettings();
   const { say, stop } = useSpeech();
-  const [from, setFrom] = useState(() => suggestedStart(visit));
+  // Asking the way to where staff already placed you means you are somewhere else, so you choose the start.
+  const [from, setFrom] = useState(() => (suggestedStart(visit) === destination ? '' : suggestedStart(visit)));
   const [to, setTo] = useState(() => destination ?? suggestedEnd(visit));
   const path = from && to ? findRoute(from, to) : null;
   const steps = path ? routeSteps(path) : [];

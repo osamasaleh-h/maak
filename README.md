@@ -10,7 +10,7 @@ A smart emergency department communication platform by team 3asfourrr, built for
 
 - Staff sign-in with separate nurse and administrator roles
 - Creating fictional visits with a public number (`ER-107`) and a private QR code
-- Patient portal: visit stage, place, journey, notifications, and the "My condition has changed" report
+- Patient portal: the visit journey first, with stage, place, next step and call state; unread notifications; and the "My condition has changed" report
 - Nurse dashboard: search, filters, reports, calling, stages, rooms, priority, history, QR renewal
 - Simple screen for patients: one tap gives large text, pictures, high contrast and a voice
 - Voice guidance in Arabic and English for status, reports and calls
@@ -19,9 +19,11 @@ A smart emergency department communication platform by team 3asfourrr, built for
 - Arabic (default, right to left) and English
 - Patient rating after a completed visit: 1 to 5, optional topic, no written comments
 - Hospital map with written and spoken directions between 12 fictional places. It does not track anyone's location
+- Connection status for patients: connected, reconnecting or offline, with the last successful update and a retry button
+- Administrative assistant with fixed Arabic and English answers. It is not AI, runs on the phone, and sends medical questions to staff
 - Management analytics and demo reset for administrators
 
-**Not built yet:** the assistant and the full landing page.
+**Not built yet:** the full landing page.
 
 ## Set up
 
@@ -129,14 +131,17 @@ Resetting the demo adds 60 fictional completed visits from the past week (ER-041
 8. Start the review, then mark it reviewed.
 9. Call the patient to room 3. The phone and the display both show and announce it.
 10. On the phone, press **الطريق إلى غرفة الفحص 3** and listen to the directions.
-11. Complete the visit.
-12. On the phone, send a rating.
-13. Sign in as administrator. The totals include the new visit, report and rating.
+11. On the phone, open **المساعد** and tap a question, for example **أين وصلت في زيارتي؟**
+12. Complete the visit.
+13. On the phone, send a rating.
+14. Sign in as administrator. The totals include the new visit, report and rating.
 
 ## Known limitations
 
 - A QR code is shown only once, because only a hash of its token is stored. Create a new code to show one again.
 - Notifications appear only while the portal is open. There are no background push notifications.
+- The system needs its server. When the connection drops, an open patient page shows the last information, marked as possibly outdated, and only the map and fixed answers keep working. Reloading the page then fails.
+- The assistant recognises common wording only. Everything else goes to staff.
 - Voice needs the page open and the screen on. Phones on silent may stay silent.
 - One browser can follow one visit at a time.
 - The local demo uses plain HTTP. Any real deployment needs HTTPS and `COOKIE_SECURE=true`.

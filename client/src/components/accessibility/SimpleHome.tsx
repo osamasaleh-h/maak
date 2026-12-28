@@ -1,9 +1,10 @@
-import { Hand, HandHelping, Map as MapIcon, MapPin, Route, type LucideIcon } from 'lucide-react';
+import { Hand, HandHelping, Map as MapIcon, MapPin, MessageCircleQuestionMark, Route, type LucideIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { AlertTimeline, JourneyStage, PatientVisit } from '../../../../shared/types.ts';
 import { useDisplaySettings } from '../../hooks/useDisplaySettings.tsx';
 import { useSpeech } from '../../hooks/useSpeech.ts';
 import { a11yText as a, placeText, statusClip, statusSpeech } from '../../translations/accessibility.ts';
+import { assistantText } from '../../translations/assistant.ts';
 import { alertLabels } from '../../translations/common.ts';
 import { useI18n } from '../../translations/i18n.tsx';
 import { mapText as m } from '../../translations/map.ts';
@@ -28,10 +29,10 @@ function Tile({ icon: Icon, label, hint, tone, onClick }: { icon: LucideIcon; la
   );
 }
 
-type Props = { stale: boolean; visit: PatientVisit; journey?: JourneyStage[]; latest?: AlertTimeline; onReport: () => void; onJourney: () => void; onMap: () => void };
+type Props = { stale: boolean; visit: PatientVisit; journey?: JourneyStage[]; latest?: AlertTimeline; onReport: () => void; onJourney: () => void; onMap: () => void; onQuestions: () => void };
 
 /** Few words, large pictures, and one button that explains the situation aloud. */
-export function SimpleHome({ stale, visit, journey, latest, onReport, onJourney, onMap }: Props) {
+export function SimpleHome({ stale, visit, journey, latest, onReport, onJourney, onMap, onQuestions }: Props) {
   const { tr } = useI18n();
   const [helping, setHelping] = useState(false);
   const Icon = statusIcons[visit.status];
@@ -72,6 +73,7 @@ export function SimpleHome({ stale, visit, journey, latest, onReport, onJourney,
       )}
       <Tile icon={HandHelping} label={tr(a.needHelp)} hint={tr(a.needHelpHint)} tone="border-navy bg-white text-navy" onClick={() => setHelping(true)} />
       {!called && <Tile icon={MapIcon} label={tr(m.title)} hint={tr(m.tileHint)} tone="border-navy bg-white text-navy" onClick={onMap} />}
+      <Tile icon={MessageCircleQuestionMark} label={tr(assistantText.title)} hint={tr(assistantText.tileHint)} tone="border-navy bg-white text-navy" onClick={onQuestions} />
       <Tile icon={Route} label={tr(p.journey)} hint={tr(a.visitHint)} tone="border-navy bg-white text-navy" onClick={onJourney} />
       {helping && <HelpCard visitNumber={visit.publicVisitNumber} onClose={() => setHelping(false)} />}
     </>

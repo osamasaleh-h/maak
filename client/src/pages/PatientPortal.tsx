@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { Accessibility, Bell, House, Map as MapIcon, MapPin, Megaphone, QrCode, Route as RouteIcon, Settings2, TriangleAlert, type LucideIcon } from 'lucide-react';
+import { Accessibility, Bell, House, Map as MapIcon, MapPin, Megaphone, MessageCircleQuestionMark, QrCode, Route as RouteIcon, Settings2, TriangleAlert, type LucideIcon } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import type { AlertTimeline, JourneyStage, PatientNotification, PatientVisit } from '../../../shared/types.ts';
@@ -8,6 +8,7 @@ import { SimpleHome } from '../components/accessibility/SimpleHome.tsx';
 import { SpeakButton } from '../components/accessibility/SpeakButton.tsx';
 import { statusIcons } from '../components/common/StatusPill.tsx';
 import { Brand, Button, Dialog, LanguageToggle, Loading, VisitNumber } from '../components/common/ui.tsx';
+import { Assistant } from '../components/patient/Assistant.tsx';
 import { ConnectionStatus } from '../components/patient/ConnectionStatus.tsx';
 import { FeedbackCard } from '../components/patient/FeedbackCard.tsx';
 import { ImmediateHelp, ReportButton, ReportDialog } from '../components/patient/ReportDialog.tsx';
@@ -23,6 +24,7 @@ import { cancelCallAnnouncement } from '../services/speech.ts';
 import { useNotificationVoice, useSpeech } from '../hooks/useSpeech.ts';
 import { api, ApiError } from '../services/api.ts';
 import { a11yText as a, notificationClip, placeText, statusClip, statusSpeech } from '../translations/accessibility.ts';
+import { assistantText } from '../translations/assistant.ts';
 import { common, errorText } from '../translations/common.ts';
 import { useI18n, type Text } from '../translations/i18n.tsx';
 import { mapText as m } from '../translations/map.ts';
@@ -77,11 +79,12 @@ export function PatientAccess() {
   );
 }
 
-type Tab = 'home' | 'visit' | 'map';
+type Tab = 'home' | 'visit' | 'map' | 'questions';
 const tabs: { id: Tab; icon: LucideIcon; label: Text }[] = [
   { id: 'home', icon: House, label: p.home },
   { id: 'visit', icon: RouteIcon, label: p.myVisit },
   { id: 'map', icon: MapIcon, label: m.tab },
+  { id: 'questions', icon: MessageCircleQuestionMark, label: assistantText.tab },
 ];
 
 export function PatientPortal() {
@@ -141,8 +144,8 @@ function Portal() {
   // The map needs the height: its whole route should fit on a phone without scrolling.
   const compact = tab === 'map';
   const stale = connection.state !== 'connected';
-  // Only while the call still applies: staff may have moved the visit on since.
-  // Only the newest call counts: after a second call, the first one must not come back.
+  // Only while the call still applies: staff may have moved the visit on since. Only the newest call counts,
+  // so after a second call the first one does not come back.
   const newestCall = v.status === 'called' ? notifications.data?.find((n) => n.type === 'called') : undefined;
   const call = newestCall?.readAt ? undefined : newestCall;
   const unread = notifications.data?.filter((n) => !n.readAt).length ?? 0;
@@ -178,12 +181,17 @@ function Portal() {
       <main className={compact ? 'space-y-3 p-3' : 'space-y-4 p-4'}>
         <UnconfirmedReport reports={reports.data} />
         {tab === 'home' && settings.simple ? (
-          <SimpleHome stale={stale} visit={v} journey={journey.data} latest={reports.data?.[0]} onReport={() => setReporting(true)} onJourney={() => openTab('visit')} onMap={() => openMap()} />
+          <SimpleHome stale={stale} visit={v} journey={journey.data} latest={reports.data?.[0]} onReport={() => setReporting(true)} onJourney={() => openTab('visit')} onMap={() => openMap()} onQuestions={() => openTab('questions')} />
         ) : tab === 'home' ? (
           <Home stale={stale} visit={v} journey={journey.data} latest={reports.data?.[0]} onReport={() => setReporting(true)} onMap={() => openMap()} />
         ) : tab === 'map' ? (
           <>
             <HospitalMap key={mapRequest.id} visit={v} destination={mapRequest.destination} />
+            {v.status !== 'completed' && <ImmediateHelp />}
+          </>
+        ) : tab === 'questions' ? (
+          <>
+            <Assistant visit={v} stale={stale} onMap={openMap} onReport={() => setReporting(true)} />
             {v.status !== 'completed' && <ImmediateHelp />}
           </>
         ) : (
