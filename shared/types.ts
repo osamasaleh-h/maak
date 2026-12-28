@@ -24,6 +24,8 @@ export type ErrorCode =
   | 'INVALID_TRANSITION'
   | 'DEMO_DISABLED'
   | 'PLACE_INACTIVE'
+  | 'PLACE_IN_USE'
+  | 'NAME_TAKEN'
   | 'HOSPITAL_INACTIVE'
   | 'INTERNAL';
 

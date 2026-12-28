@@ -28,6 +28,15 @@ export const updateLocationSchema = z
   .object({ waitingArea: placeId.nullable().optional(), assignedRoom: placeId.nullable().optional() })
   .refine((v) => v.waitingArea !== undefined || v.assignedRoom !== undefined, 'Nothing to update');
 export const callSchema = z.object({ room: placeId });
+/** Text staff write once and everyone reads. Braces are refused because the interface uses them for its own blanks. */
+const plainText = (min: number, max: number) => z.string().transform((text) => text.replace(/\s+/g, ' ').trim()).pipe(z.string().min(min).max(max).regex(/^[^{}<>\p{Cc}]+$/u));
+const nameAr = plainText(2, 40);
+const nameEn = plainText(2, 40);
+export const createPlaceSchema = z.object({ nameAr, nameEn });
+export const updatePlaceSchema = z
+  .object({ nameAr: nameAr.optional(), nameEn: nameEn.optional(), active: z.boolean().optional() })
+  .refine((v) => Object.values(v).some((value) => value !== undefined), 'Nothing to change');
+export const updateContactSchema = z.object({ contactAr: plainText(5, 300), contactEn: plainText(5, 300) });
 export const hospitalCodeSchema = z.object({ code: z.string().toLowerCase().regex(/^[a-z0-9-]{2,20}$/) });
 
 export const patientAccessSchema = z.object({ token: z.string().regex(/^[A-Za-z0-9_-]{43}$/) });

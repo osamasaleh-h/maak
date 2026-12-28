@@ -18,7 +18,7 @@ export function useAction() {
       action.onDone?.(result);
     },
     onError: (error) => toast(tr(errorText[error instanceof ApiError ? error.code : 'INTERNAL']), 'error'),
-    onSettled: () => client.invalidateQueries({ queryKey: ['nurse'] }),
+    onSettled: () => client.invalidateQueries({ predicate: ({ queryKey }) => ['nurse', 'admin', 'super-admin'].includes(String(queryKey[0])) }),
   });
   return { act: <T,>(action: Action<T>) => mutation.mutate(action), busy: mutation.isPending };
 }

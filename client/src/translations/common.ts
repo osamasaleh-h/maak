@@ -60,6 +60,8 @@ export const errorText: Record<ErrorCode | 'NETWORK', Text> = {
   INVALID_TRANSITION: { ar: 'حدّث زميل هذا البلاغ قبلك. ظهرت الحالة الأحدث الآن.', en: 'A colleague already updated this report. The latest status is now shown.' },
   DEMO_DISABLED: { ar: 'إعادة ضبط العرض التجريبي غير مفعّلة.', en: 'Demo reset is turned off.' },
   PLACE_INACTIVE: { ar: 'هذا المكان لم يعد مستخدمًا. اختر مكانًا آخر.', en: 'This place is no longer in use. Choose another one.' },
+  PLACE_IN_USE: { ar: 'لا يمكن الإيقاف: زيارة مفتوحة تستخدم هذا المكان الآن.', en: 'This place cannot be closed: an open visit is using it.' },
+  NAME_TAKEN: { ar: 'هذا الاسم مستخدم لمكان آخر في المستشفى.', en: 'Another place in this hospital already has this name.' },
   HOSPITAL_INACTIVE: { ar: 'المستشفى موقوف، ولا يمكن تسجيل زيارات جديدة.', en: 'This hospital is inactive and cannot register new visits.' },
   INTERNAL: { ar: 'حدث خطأ في الخادم. حاول مرة أخرى.', en: 'The server had a problem. Try again.' },
 };

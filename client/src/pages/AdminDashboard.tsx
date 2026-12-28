@@ -3,6 +3,7 @@ import { FlaskConical } from 'lucide-react';
 import { useState } from 'react';
 import type { Analytics } from '../../../shared/types.ts';
 import { BarList, HourChart } from '../components/admin/charts.tsx';
+import { HospitalSettings } from '../components/admin/HospitalSettings.tsx';
 import { StaffShell } from '../components/common/StaffShell.tsx';
 import { useToast } from '../components/common/Toast.tsx';
 import { Button, ConnectionBanner, Dialog, Loading } from '../components/common/ui.tsx';
@@ -77,6 +78,7 @@ export function AdminDashboard() {
     <StaffShell role="admin" title={staffText.adminTitle}>
       <main className="mx-auto max-w-5xl space-y-4 p-4 sm:p-6">
         <Overview />
+        <HospitalSettings />
         <section className="card p-6">
           <h2 className="text-lg font-bold">{tr(staffText.resetTitle)}</h2>
           <p className="mt-1 mb-5 text-muted">{tr(staffText.resetBody)}</p>

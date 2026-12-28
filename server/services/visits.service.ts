@@ -110,10 +110,11 @@ export async function createVisit(input: z.infer<typeof createVisitSchema>, staf
   const { token, ...access } = newAccessToken();
   const now = new Date();
   const id = await db.transaction(async (tx) => {
-    if (input.waitingArea) await requireOpenPlace(tx, waitingAreas, staff.hospitalId, input.waitingArea);
+    // The hospital is locked before the place everywhere, so two changes can never wait for each other.
     const { publicVisitNumber, status: hospitalStatus } = await takeVisitNumber(tx, staff.hospitalId);
     // Visits already open carry on as normal; only new ones are refused.
     if (hospitalStatus === 'inactive') throw new AppError(409, 'HOSPITAL_INACTIVE', 'This hospital is not registering new visits');
+    if (input.waitingArea) await requireOpenPlace(tx, waitingAreas, staff.hospitalId, input.waitingArea);
     const [visit] = await tx
       .insert(visits)
       .values({

@@ -13,7 +13,7 @@ export const staffText = {
   patientHint: { ar: 'مريض؟ امسح الرمز الذي أعطاك إياه الطاقم بكاميرا هاتفك.', en: 'Patient? Scan the code staff gave you with your phone camera.' },
   adminTitle: { ar: 'الإدارة', en: 'Administration' },
   resetTitle: { ar: 'إعادة ضبط العرض التجريبي', en: 'Reset the demonstration' },
-  resetBody: { ar: 'يحذف كل الزيارات والبلاغات الحالية ويعيد البيانات الخيالية الأصلية. لا يمكن التراجع.', en: 'Deletes every current visit and report, then restores the original fictional data. This cannot be undone.' },
+  resetBody: { ar: 'يحذف زيارات هذا المستشفى وبلاغاته، ويعيد بياناته الخيالية وأسماء غرفه الأصلية، ويوقف الغرف المضافة. لا يمكن التراجع.', en: 'Deletes the visits and reports of this hospital, restores its fictional data and original room names, and closes rooms you added. This cannot be undone.' },
   resetButton: { ar: 'حذف وإعادة الضبط', en: 'Delete and reset' },
   resetConfirm: { ar: 'حذف كل الزيارات الحالية؟', en: 'Delete all current visits?' },
   resetDone: { ar: 'عادت البيانات الأصلية.', en: 'The original data is restored.' },

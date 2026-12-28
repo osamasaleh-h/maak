@@ -41,7 +41,10 @@ describe('another hospital\'s records', () => {
   it('has a test for every private endpoint', () => {
     const lists = ['get /alerts', 'get /hospital', 'get /visits', 'post /visits'];
     expect(routesOf(nurseRoutes())).toEqual([...byId.map(([route]) => route), ...lists].sort());
-    expect(routesOf(adminRoutes())).toEqual(['get /analytics', 'post /demo-reset']);
+    expect(routesOf(adminRoutes())).toEqual([
+      'get /analytics', 'get /settings', 'patch /settings/contact', 'patch /settings/rooms/:id', 'patch /settings/waiting-areas/:id',
+      'post /demo-reset', 'post /settings/rooms', 'post /settings/waiting-areas',
+    ]);
     expect(routesOf(patientRoutes())).toEqual([
       'get /alerts', 'get /hospital', 'get /journey', 'get /notifications', 'get /visit',
       'patch /notifications/:id/read', 'patch /notifications/read', 'post /access', 'post /alerts', 'post /feedback',
