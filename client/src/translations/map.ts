@@ -5,7 +5,7 @@ export const mapText = {
   tab: { ar: 'الخريطة', en: 'Map' },
   title: { ar: 'خريطة المستشفى', en: 'Hospital map' },
   tileHint: { ar: 'كيف أصل؟', en: 'How do I get there?' },
-  toRoom: { ar: 'الطريق إلى غرفة الفحص {room}', en: 'Way to Examination Room {room}' },
+  toRoom: { ar: 'الطريق إلى غرفة الفحص\u00a0{room}', en: 'Way to Examination Room\u00a0{room}' },
   noTracking: {
     ar: 'هذه الخريطة لا تتبّع موقعك ولا تعرف أين أنت. اختر مكانك بنفسك.',
     en: 'This map does not track your location or know where you are. Choose your place yourself.',
