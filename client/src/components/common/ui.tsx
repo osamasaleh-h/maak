@@ -32,7 +32,8 @@ export function Brand({ light = false, className = 'h-10' }: { light?: boolean; 
   return <img src={light ? '/logo-light.svg' : '/logo.svg'} alt={tr(common.brand)} width={1188} height={632} className={`w-auto max-w-none shrink-0 ${className}`} />;
 }
 
-export function LanguageToggle({ light = false }: { light?: boolean }) {
+/** `compact` keeps the same letter size when the patient enlarges the text, for a header that must stay on one line. */
+export function LanguageToggle({ light = false, compact = false }: { light?: boolean; compact?: boolean }) {
   const { lang, setLang } = useI18n();
   const other = lang === 'ar' ? 'en' : 'ar';
   return (
@@ -40,7 +41,7 @@ export function LanguageToggle({ light = false }: { light?: boolean }) {
       type="button"
       lang={other}
       onClick={() => setLang(other)}
-      className={`inline-flex h-11 items-center gap-2 rounded-lg px-3 font-medium ${light ? 'text-white hover:bg-white/10' : 'text-navy hover:bg-navy/5'}`}
+      className={`inline-flex h-11 items-center rounded-lg font-medium ${compact ? 'gap-1.5 px-1.5 text-[16px]' : 'gap-2 px-3'} ${light ? 'text-white hover:bg-white/10' : 'text-navy hover:bg-navy/5'}`}
     >
       <Languages aria-hidden size={18} />
       {other === 'en' ? 'English' : 'العربية'}

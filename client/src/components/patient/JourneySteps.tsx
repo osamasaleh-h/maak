@@ -25,7 +25,7 @@ export function JourneySteps({ stages, iconsOnly = false }: { stages: JourneySta
         return (
           <li key={status} aria-current={state === 'current' ? 'step' : undefined} className="relative flex min-w-0 flex-1 flex-col items-center gap-1.5">
             {i > 0 && <span aria-hidden className={`absolute end-1/2 top-4 h-0.5 w-full -translate-y-1/2 ${stages[i - 1]!.state === 'completed' ? 'bg-teal-deep' : 'bg-line'}`} />}
-            <span aria-hidden className={`relative grid size-8 place-items-center rounded-full ${markers[state]}`}><Icon size={17} strokeWidth={state === 'completed' ? 3 : 2} /></span>
+            <span aria-hidden className={`relative z-1 grid size-8 place-items-center rounded-full ${markers[state]}`}><Icon size={17} strokeWidth={state === 'completed' ? 3 : 2} /></span>
             <span className={iconsOnly ? 'sr-only' : `text-xs leading-tight ${state === 'current' ? 'font-bold' : 'text-muted'}`}>{tr(stageNames[status])}</span>
             <span className="sr-only">{tr(optional ? p.stateIfNeeded : stateText[state])}</span>
           </li>

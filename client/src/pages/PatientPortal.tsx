@@ -141,8 +141,8 @@ function Portal() {
     setMapRequest((last) => ({ id: last.id + 1, destination }));
     openTab('map');
   };
-  // The map needs the height: its whole route should fit on a phone without scrolling.
-  const compact = tab === 'map';
+  // The map and the large simple screen need the height: the route, or the place and report button, should fit on a phone.
+  const compact = tab === 'map' || (tab === 'home' && settings.simple);
   const stale = connection.state !== 'connected';
   // Only while the call still applies: staff may have moved the visit on since. Only the newest call counts,
   // so after a second call the first one does not come back.
@@ -153,17 +153,17 @@ function Portal() {
   return (
     <div className="mx-auto min-h-dvh max-w-xl bg-surface pb-28">
       <header className="bg-navy text-white">
-        <div className="flex items-center justify-between px-4 py-2">
-          <Brand light />
+        <div className="flex items-center justify-between px-3 py-2">
+          <Brand light className={compact ? 'h-[36px]' : undefined} />
           {compact && <h1><VisitNumber className="text-xl font-bold">{v.publicVisitNumber}</VisitNumber></h1>}
           <div className="flex items-center">
             <button type="button" aria-label={tr(a.settings)} title={tr(a.settings)} onClick={() => setAdjusting(true)} className="grid size-11 place-items-center rounded-lg hover:bg-white/10">
               <Settings2 aria-hidden size={22} />
             </button>
-            <LanguageToggle light />
+            <LanguageToggle light compact={compact} />
           </div>
         </div>
-        {!compact && (<>
+        {!compact && (
         <div className="flex items-end justify-between gap-4 px-5 pt-2 pb-5">
           <div>
             <p className="text-white/80">{tr(p.visitNumber)}</p>
@@ -171,10 +171,12 @@ function Portal() {
           </div>
           <p className="text-end text-sm text-white/80">{tr(common.hospital)}</p>
         </div>
+        )}
+        {tab !== 'map' && (
         <button type="button" aria-pressed={settings.simple} onClick={toggleEasy} className="flex min-h-14 w-full items-center justify-center gap-3 bg-teal-deep px-4 py-2 text-lg font-bold">
           <Accessibility aria-hidden size={28} className="shrink-0" /> {tr(settings.simple ? a.turnOff : a.turnOn)}
         </button>
-        </>)}
+        )}
       </header>
       <ConnectionStatus connection={connection} onRetry={() => client.refetchQueries({ queryKey: ['patient'] })} />
 
@@ -306,7 +308,19 @@ function MyVisit({ journey, reports, notifications, activeCallId, checkedAt }: M
   // Seeing the list marks it read. Items keep their "new" label until the patient leaves this tab.
   const [seenAsNew] = useState(() => new Set<number>());
   notifications?.forEach((n) => { if (!n.readAt) seenAsNew.add(n.id); });
-  const newestUnread = notifications?.find((n) => !n.readAt && n.id !== activeCallId)?.id;
+  // The list is below the long journey, so something new moves it to the top for this visit to the tab.
+  const [listFirst] = useState(() => notifications?.some((n) => !n.readAt) ?? false);
+  const [newestItem, setNewestItem] = useState<HTMLElement | null>(null);
+  const [inView, setInView] = useState(false);
+  useEffect(() => {
+    if (!newestItem) return;
+    // The bottom margin is the navigation bar.
+    const observer = new IntersectionObserver(([entry]) => setInView(entry!.isIntersecting), { threshold: 0.6, rootMargin: '0px 0px -80px 0px' });
+    observer.observe(newestItem);
+    return () => observer.disconnect();
+  }, [newestItem]);
+  // The call window covers the list, so nothing counts as seen behind it.
+  const newestUnread = inView && activeCallId === undefined ? notifications?.find((n) => !n.readAt)?.id : undefined;
   useEffect(() => {
     if (newestUnread === undefined) return;
     // A failure needs no message: `checkedAt` changes with the next refresh, which tries again.
@@ -314,21 +328,24 @@ function MyVisit({ journey, reports, notifications, activeCallId, checkedAt }: M
       .then(() => client.invalidateQueries({ queryKey: ['patient', 'notifications'] }), () => {});
   }, [newestUnread, checkedAt, client]);
   if (!journey || !reports || !notifications) return <Loading />;
+  const stages = (
+    <section key="journey" className="card p-5">
+      <h2 className="text-lg font-bold">{tr(p.journey)}</h2>
+      <p className="mb-5 text-muted">{tr(p.journeyNote)}</p>
+      <JourneyTimeline stages={journey} />
+    </section>
+  );
   return (
     <>
-      <section className="card p-5">
-        <h2 className="text-lg font-bold">{tr(p.journey)}</h2>
-        <p className="mb-5 text-muted">{tr(p.journeyNote)}</p>
-        <JourneyTimeline stages={journey} />
-      </section>
-      <section className="card p-5">
+      {!listFirst && stages}
+      <section key="notifications" className="card p-5">
         <h2 className="mb-3 text-lg font-bold">{tr(p.notifications)}</h2>
         {notifications.length === 0 ? (
           <p className="text-muted">{tr(p.noNotifications)}</p>
         ) : (
           <ul className="divide-y divide-line">
-            {notifications.map((n) => (
-              <li key={n.id} className="flex gap-3 py-3">
+            {notifications.map((n, i) => (
+              <li key={n.id} ref={i === 0 ? setNewestItem : undefined} className="flex gap-3 py-3">
                 <Bell aria-hidden size={20} className="mt-1 shrink-0 text-teal-deep" />
                 <div>
                   {seenAsNew.has(n.id) && <p className="mb-0.5 inline-block rounded bg-teal-deep px-2 text-sm font-bold text-white">{tr(p.isNew)}</p>}
@@ -340,6 +357,7 @@ function MyVisit({ journey, reports, notifications, activeCallId, checkedAt }: M
           </ul>
         )}
       </section>
+      {listFirst && stages}
       {reports.map((report) => (
         <section key={report.id} className="card p-5">
           <h2 className="mb-4 text-lg font-bold">{tr(p.reports)} · {time(report.submittedAt)}</h2>

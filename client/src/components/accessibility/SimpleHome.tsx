@@ -41,13 +41,15 @@ export function SimpleHome({ stale, visit, journey, latest, onReport, onJourney,
   const place = placeText(visit, tr);
   return (
     <>
-      <section aria-live="polite" className={`rounded-2xl border-2 p-5 text-center ${called ? 'border-teal-deep bg-teal-deep text-white' : 'border-navy bg-white'}`}>
-        {journey && <div className="-mx-3 mb-4 rounded-xl bg-white p-2 text-navy"><JourneySteps stages={journey} iconsOnly /></div>}
-        <Icon aria-hidden size={64} className={`mx-auto ${called ? 'rtl:-scale-x-100' : 'text-teal-deep'}`} />
-        {stale && <div className="mt-2"><MaybeOld /></div>}
-        <h2 className="mt-2 text-3xl leading-snug font-bold">{tr(statusGuide[visit.status].title)}</h2>
+      <section aria-live="polite" className={`rounded-2xl border-2 p-4 ${called ? 'border-teal-deep bg-teal-deep text-white' : 'border-navy bg-white'}`}>
+        {journey && <div className="-mx-2 mb-3 rounded-xl bg-white p-1 text-navy"><JourneySteps stages={journey} iconsOnly /></div>}
+        {stale && <MaybeOld />}
+        <div className="flex items-center gap-4">
+          <Icon aria-hidden size={60} className={`shrink-0 ${called ? 'rtl:-scale-x-100' : 'text-teal-deep'}`} />
+          <h2 className="text-3xl leading-tight font-bold">{tr(statusGuide[visit.status].title)}</h2>
+        </div>
         {!done && visit.status !== 'additional_tests' && (
-          <p className={`mt-3 flex items-center justify-center gap-3 border-t-2 pt-3 text-2xl font-bold ${called ? 'border-white/40' : 'border-line'}`}>
+          <p className={`mt-3 flex items-center gap-3 border-t-2 pt-3 text-2xl font-bold ${called ? 'border-white/40' : 'border-line'}`}>
             <MapPin aria-hidden size={40} className="shrink-0" /> {place ?? tr(p.noPlace)}
           </p>
         )}
