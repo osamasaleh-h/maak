@@ -1,0 +1,26 @@
+import type { Text } from './i18n.tsx';
+
+export const adminText = {
+  heading: { ar: 'نظرة على قسم الطوارئ', en: 'Emergency department overview' },
+  synthetic: { ar: 'بيانات تجريبية مصطنعة. لا تمثّل مرضى أو مستشفى حقيقيًا، ولا تُعد دليلًا على نتائج فعلية.', en: 'Synthetic demonstration data. It does not describe real patients or a real hospital, and it is not evidence of real results.' },
+  period: { ar: 'كل الزيارات المسجلة من {from} حتى الآن', en: 'All visits registered from {from} until now' },
+  noVisits: { ar: 'لا توجد زيارات مسجلة بعد', en: 'No visits registered yet' },
+  noData: { ar: 'لا توجد بيانات', en: 'No data' },
+  totalVisits: { ar: 'إجمالي الزيارات', en: 'Total visits' },
+  waitingNow: { ar: 'في الانتظار الآن', en: 'Waiting now' },
+  pendingReports: { ar: 'بلاغات لم يؤكد استلامها', en: 'Reports not acknowledged' },
+  averageWait: { ar: 'متوسط الانتظار المسجَّل', en: 'Average observed wait' },
+  averageAck: { ar: 'متوسط وقت تأكيد البلاغ', en: 'Average report acknowledgment time' },
+  satisfaction: { ar: 'متوسط تقييم المرضى', en: 'Average satisfaction' },
+  waitNote: { ar: 'من بدء الانتظار حتى النداء. الزيارات المحسوبة: {n}', en: 'From start of waiting to call. Visits counted: {n}' },
+  ackNote: { ar: 'البلاغات المحسوبة: {n}', en: 'Reports counted: {n}' },
+  ratingNote: { ar: 'من 5. عدد التقييمات: {n}', en: 'Out of 5. Responses: {n}' },
+  byHour: { ar: 'الزيارات حسب ساعة التسجيل', en: 'Visits by hour of registration' },
+  byHourNote: { ar: 'مجموع كل أيام الفترة', en: 'Added up over all days in the period' },
+  visitStatus: { ar: 'الزيارات حسب المرحلة الحالية', en: 'Visits by current stage' },
+  reportStatus: { ar: 'البلاغات حسب حالتها', en: 'Reports by status' },
+  table: { ar: 'عرض كجدول', en: 'Show as a table' },
+  hour: { ar: 'الساعة', en: 'Hour' },
+  visits: { ar: 'عدد الزيارات', en: 'Visits' },
+  minutes: { ar: '{m} د {s} ث', en: '{m} min {s} s' },
+} satisfies Record<string, Text>;

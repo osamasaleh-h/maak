@@ -80,6 +80,25 @@ If a phone cannot open the page:
 
 Voices come from each device. On Windows, add Arabic under Settings > Time & language > Speech. If a device has no Arabic voice, the display plays a chime only, and phones show a message asking the patient to go to staff. Your own recordings play first on phones when they exist: see `public/audio/README.md`, then run `npm run build`.
 
+## Management analytics
+
+`/admin` shows totals for **every visit in the database**, from the first registration until now. There is no date filter. The server calculates everything, and the page refreshes every 3 seconds. All of it is synthetic demonstration data and proves nothing about real hospitals.
+
+| Number | How it is calculated |
+|---|---|
+| Total visits | All visits, at any stage |
+| Waiting now | Visits whose current stage is "waiting" |
+| Reports not acknowledged | Reports still in "submitted" |
+| Average observed wait | Average of (call time − start of waiting), for visits that have both. Patients still waiting are not included. After "no response to call", the visit is left out until the next call, then counts from the original start |
+| Average acknowledgment time | Average of (acknowledged − submitted), for acknowledged reports only |
+| Average satisfaction | Average of all ratings from 1 to 5, shown with the number of responses |
+| Visits by hour | Visits grouped by the hour they were registered, added up over all days, in the time zone of the computer running the server |
+| Visits by stage, reports by status | Current stage or status of every visit and report |
+
+An average with nothing to measure shows "No data", not 0.
+
+Resetting the demo adds 60 fictional completed visits from the past week (ER-041 to ER-100) and ratings for some of them. They appear in the nurse table only under "all" or "completed", and never on the public display.
+
 ## Commands
 
 | Command | What it does |

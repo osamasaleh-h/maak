@@ -35,7 +35,7 @@ Success is `{ data }`; failure is `{ error: { code, message } }`. Codes are in `
 - `/api/nurse/alerts`: list, then `:id/acknowledge` → `:id/review` → `:id/resolve` (strict order)
 - `/api/patient`: `access` (swap token for cookie), `visit`, `journey`, `alerts`, `notifications`, `notifications/:id/read`, `feedback` (one per completed visit, no free text)
 - `/api/public/calls`: no sign-in, so visit number, room and call time only
-- `/api/admin/demo-reset`
+- `/api/admin`: `analytics` (totals only, defined in README.md), `demo-reset`
 
 Changing requests need the `x-tawari-request` header and a matching Origin. `services/api.ts` handles this.
 

@@ -115,6 +115,22 @@ export type PatientNotification = {
   readAt: string | null;
 };
 
+type Average = { average: number | null; count: number };
+/** Management numbers. Averages are null when nothing has been recorded, never 0. */
+export type Analytics = {
+  period: { from: string | null; to: string };
+  totalVisits: number;
+  waitingNow: number;
+  pendingReports: number;
+  waitSeconds: Average;
+  acknowledgmentSeconds: Average;
+  satisfaction: Average;
+  /** 24 counts, one per local hour. */
+  visitsByHour: number[];
+  visitStatuses: { status: VisitStatus; count: number }[];
+  reportStatuses: { status: AlertStatus; count: number }[];
+};
+
 /** Shown on the public waiting-room screen. Nothing else about a visit may be added here. */
 export type PublicCall = { id: number; publicVisitNumber: string; room: number; calledAt: string };
 export type PublicCalls = { current: PublicCall | null; recent: PublicCall[]; serverTime: string };
