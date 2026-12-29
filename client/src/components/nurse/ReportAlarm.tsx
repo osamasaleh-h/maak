@@ -130,6 +130,8 @@ function AlarmDialog({ report, others, updatedAt, stack, sounding, onMute, onAck
       onCancel={(event) => event.preventDefault()}
       // Some browsers close a dialog on the second Escape or Back whatever the page says.
       onClose={(event) => { if (event.currentTarget.isConnected && !event.currentTarget.open) event.currentTarget.showModal(); }}
+      // Solid at once: no fading in, also when it returns to the top.
+      style={{ animation: 'none' }}
       className="no-print m-0 h-dvh max-h-none w-screen max-w-none overflow-y-auto bg-danger p-0 text-white"
     >
       <div className="mx-auto flex min-h-full max-w-2xl flex-col gap-5 p-5 sm:p-8">
@@ -139,7 +141,7 @@ function AlarmDialog({ report, others, updatedAt, stack, sounding, onMute, onAck
         </header>
         <p aria-live="polite" className="w-fit rounded-lg bg-white/20 px-3 py-1 text-lg font-semibold empty:hidden">{others > 0 && tr(t.others, { n: others })}</p>
         <div className="flex flex-1 flex-col justify-center gap-5">
-          <VisitNumber className="text-6xl font-bold sm:text-7xl">{report.publicVisitNumber}</VisitNumber>
+          <VisitNumber className="w-fit text-6xl font-bold sm:text-7xl">{report.publicVisitNumber}</VisitNumber>
           <dl className="space-y-3">
             {facts.map(({ label, value }) => (
               <div key={label.en}>
