@@ -19,6 +19,7 @@ export const createVisitSchema = z.object({
   status: z.enum(INITIAL_STATUSES).default('waiting'),
   waitingArea: placeId.nullable().default(null),
   priority: priority.default(null),
+  reportEnabled: z.boolean().default(true),
 });
 
 export const listVisitsSchema = z.object({
@@ -29,6 +30,7 @@ export const listVisitsSchema = z.object({
 
 export const updateStatusSchema = z.object({ status: z.enum(SETTABLE_STATUSES) });
 export const updateReasonSchema = z.object({ reason });
+export const updateReportButtonSchema = z.object({ enabled: z.boolean() });
 export const updatePrioritySchema = z.object({ priority });
 export const updateLocationSchema = z
   .object({ waitingArea: placeId.nullable().optional(), assignedRoom: placeId.nullable().optional() })

@@ -13,6 +13,7 @@ import { useI18n } from '../../translations/i18n.tsx';
 import { nurseText as n } from '../../translations/nurse.ts';
 import { Button, Dialog, Loading, VisitNumber } from '../common/ui.tsx';
 import { ReasonField, ReasonText } from './reason.tsx';
+import { ReportButtonField, ReportOffLabel } from './report-button.tsx';
 
 export function PrioritySelect({ value, onChange, disabled }: { value: number | null; onChange: (value: number | null) => void; disabled?: boolean }) {
   const { tr } = useI18n();
@@ -47,13 +48,14 @@ export function CreateVisitDialog({ onClose, onCreated }: { onClose: () => void;
   const waitingArea = chosenArea === undefined ? areas?.find((a) => a.active)?.id ?? null : chosenArea;
   const [priority, setPriority] = useState<number | null>(null);
   const [reason, setReason] = useState('');
+  const [reportEnabled, setReportEnabled] = useState(true);
   return (
     <Dialog title={tr(n.createTitle)} onClose={onClose}>
       <form
         className="space-y-4"
         onSubmit={(event) => {
           event.preventDefault();
-          act({ run: () => api.post<VisitAccess>('/nurse/visits', { reason, status, waitingArea, priority }), onDone: onCreated });
+          act({ run: () => api.post<VisitAccess>('/nurse/visits', { reason, status, waitingArea, priority, reportEnabled }), onDone: onCreated });
         }}
       >
         <p className="text-muted">{tr(n.createNote)}</p>
@@ -66,6 +68,7 @@ export function CreateVisitDialog({ onClose, onCreated }: { onClose: () => void;
         </label>
         <label className="block"><span className="label">{tr(n.filterArea)}</span><PlaceSelect places={areas} value={waitingArea} onChange={setChosenArea} /></label>
         <label className="block"><span className="label">{tr(n.priorityManual)}</span><PrioritySelect value={priority} onChange={setPriority} /></label>
+        <ReportButtonField checked={reportEnabled} onChange={setReportEnabled} />
         <Button type="submit" disabled={busy} className="w-full">{tr(n.createButton)}</Button>
       </form>
     </Dialog>
@@ -133,7 +136,10 @@ export function CallDialog({ visit, onClose }: { visit: StaffVisit; onClose: () 
           });
         }}
       >
-        <p className="mb-4"><span className="text-muted">{tr(n.reason)}:</span> <ReasonText reason={visit.reason} className="font-semibold" /></p>
+        <div className="mb-4 space-y-2">
+          <p><span className="text-muted">{tr(n.reason)}:</span> <ReasonText reason={visit.reason} className="font-semibold" /></p>
+          <ReportOffLabel visit={visit} />
+        </div>
         <fieldset>
           <legend className="label">{tr(n.callChoose)}</legend>
           {!rooms && <Loading />}

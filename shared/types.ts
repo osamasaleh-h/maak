@@ -21,6 +21,7 @@ export type ErrorCode =
   | 'FEEDBACK_EXISTS'
   | 'OPEN_REPORTS'
   | 'REPORT_COOLDOWN'
+  | 'REPORT_DISABLED'
   | 'INVALID_TRANSITION'
   | 'DEMO_DISABLED'
   | 'PLACE_INACTIVE'
@@ -56,6 +57,8 @@ export type StaffVisit = {
   status: VisitStatus;
   /** What the patient reports, not a diagnosis. Only nurses of the same hospital may receive it. null when not recorded. */
   reason: string | null;
+  /** False when a nurse turned off the report button for this patient. Never set or suggested by the system. */
+  reportEnabled: boolean;
   priority: number | null;
   waitingArea: Place | null;
   assignedRoom: Place | null;
@@ -126,6 +129,8 @@ export type PatientVisit = {
   assignedRoom: Place | null;
   registeredAt: string;
   updatedAt: string;
+  /** When false, the patient is told to speak to staff instead of being offered the report button. */
+  reportEnabled: boolean;
   feedbackGiven: boolean;
   serverTime: string;
 };

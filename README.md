@@ -11,6 +11,7 @@ A smart emergency department communication platform by team 3asfourrr, built for
 - Staff sign-in with separate nurse and administrator roles
 - Creating fictional visits with a public number (`ER-107`) and a private QR code
 - Reason for visit: what the patient says, written by the nurse. Only nurses of the same hospital see it. It is not a diagnosis and never affects priority
+- Report button permission: the nurse decides for each visit whether the patient can use "My condition has changed". When it is off, the phone tells the patient to speak to the nearest staff member. The system never suggests this setting
 - Patient portal: the visit journey first, with stage, place, next step and call state; unread notifications; and the "My condition has changed" report
 - Nurse dashboard: search, filters, reports, calling, stages, rooms, priority, history, QR renewal
 - Simple screen for patients: one tap gives large text, pictures, high contrast and a voice

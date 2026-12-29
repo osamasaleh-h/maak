@@ -1,5 +1,5 @@
 import { FLOOR_PLANS, defaultPlaces } from '../../../shared/floor-plans.ts';
-import { messages } from '../../../shared/messages.ts';
+import { messages, REPORT_OFF_TEXT } from '../../../shared/messages.ts';
 import type { PatientVisit, Place } from '../../../shared/types.ts';
 import { a11yText, notificationClip, statusClip, statusSpeech } from './accessibility.ts';
 import { feedbackText as f } from './feedback.ts';
@@ -17,7 +17,7 @@ function buildScripts(lang: Lang): Record<string, string> {
   const { rooms, waitingAreas } = defaultPlaces('hayat');
   const place = (p: (typeof rooms)[number]): Place => ({ id: 0, ...p });
   const visit = (change: Partial<PatientVisit>): PatientVisit => ({
-    publicVisitNumber: '', status: 'waiting', waitingArea: null, assignedRoom: null, registeredAt: '', updatedAt: '', feedbackGiven: false, serverTime: '', ...change,
+    publicVisitNumber: '', status: 'waiting', waitingArea: null, assignedRoom: null, registeredAt: '', updatedAt: '', reportEnabled: true, feedbackGiven: false, serverTime: '', ...change,
   });
   const all: Record<string, string> = {};
   const visits = [
@@ -36,6 +36,7 @@ function buildScripts(lang: Lang): Record<string, string> {
   all['report-acknowledged'] = message(messages.reportAcknowledged());
   all['report-reviewed'] = message(messages.reportReviewed());
   all['report-unconfirmed'] = `${tr(p.unconfirmedTitle)}. ${tr(p.unconfirmedBody)}`;
+  all['report-off'] = tr(REPORT_OFF_TEXT);
   all['feedback-question'] = `${tr(f.title)} ${tr(f.note)}`;
   all['feedback-thanks'] = tr(f.thanksTitle);
   for (const area of waitingAreas) for (const room of rooms) all[routeClip(area.mapKey, room.mapKey)!] = routeText(FLOOR_PLANS.hayat, area.mapKey, room.mapKey, tr);

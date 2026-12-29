@@ -29,6 +29,7 @@ function toStaffVisit({ visit, room, area, open, fresh, opened }: StaffVisitRow)
     publicVisitNumber: visit.publicVisitNumber,
     status: visit.currentStatus,
     reason: visit.visitReason,
+    reportEnabled: visit.reportEnabled,
     priority: visit.staffAssignedPriority,
     waitingArea: toPlace(area),
     assignedRoom: toPlace(room),
@@ -125,6 +126,7 @@ export async function createVisit(input: z.infer<typeof createVisitSchema>, staf
         currentStatus: input.status,
         staffAssignedPriority: input.priority,
         visitReason: input.reason,
+        reportEnabled: input.reportEnabled,
         waitingAreaId: input.waitingArea,
         registeredAt: now,
         waitingStartedAt: input.status === 'waiting' ? now : null,
@@ -138,6 +140,7 @@ export async function createVisit(input: z.infer<typeof createVisitSchema>, staf
       passed.map((newStatus, i) => ({ visitId, previousStatus: passed[i - 1] ?? null, newStatus, updatedBy: staff.id, createdAt: now })),
     );
     await audit(tx, { userId: staff.id, visitId, action: 'visit.created', entityType: 'visit', entityId: visitId, details: { status: input.status } });
+    if (!input.reportEnabled) await auditReportButton(tx, staff, visitId, false);
     return visitId;
   });
   return describeAccess(staff.hospitalId, id, token, access.tokenExpiry);
@@ -187,6 +190,20 @@ export async function updateReason(staff: Staff, id: number, reason: string): Pr
     // updatedAt is left alone: patients see it, and nothing they can see has changed.
     await tx.update(visits).set({ visitReason: reason }).where(eq(visits.id, id));
     await audit(tx, { userId: staff.id, visitId: id, action: 'visit.reason', entityType: 'visit', entityId: id });
+  });
+  return getStaffVisit(staff.hospitalId, id);
+}
+
+const auditReportButton = (tx: Tx, staff: Staff, visitId: number, enabled: boolean) =>
+  audit(tx, { userId: staff.id, visitId, action: enabled ? 'visit.report_on' : 'visit.report_off', entityType: 'visit', entityId: visitId });
+
+/** Only decides whether new reports are accepted. Reports already sent, their alarm and their reminders stay as they are. */
+export async function updateReportButton(staff: Staff, id: number, enabled: boolean): Promise<StaffVisit> {
+  await db.transaction(async (tx) => {
+    const visit = await lockActiveVisit(tx, staff, id);
+    if (visit.reportEnabled === enabled) return;
+    await tx.update(visits).set({ reportEnabled: enabled }).where(eq(visits.id, id));
+    await auditReportButton(tx, staff, id, enabled);
   });
   return getStaffVisit(staff.hospitalId, id);
 }
@@ -269,6 +286,7 @@ export async function getPatientVisit(id: number): Promise<PatientVisit> {
     assignedRoom: toPlace(row.room),
     registeredAt: visit.registeredAt.toISOString(),
     updatedAt: visit.updatedAt.toISOString(),
+    reportEnabled: visit.reportEnabled,
     feedbackGiven: row.feedbackId !== null,
     serverTime: new Date().toISOString(),
   };

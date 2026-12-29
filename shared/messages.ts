@@ -7,6 +7,12 @@ export const callText = (room: Name): Name => ({
   en: `Please proceed to ${inSentence(room).en}.`,
 });
 
+/** Shown in place of the report button when a nurse turned it off, and when the server refuses a report for that reason. */
+export const REPORT_OFF_TEXT: Name = {
+  ar: 'إذا تغيّرت حالتك، تحدّث مع أقرب موظف فورًا',
+  en: 'If your condition changes, speak to the nearest staff member immediately',
+};
+
 /** Notification wording. Stored as written, so later renaming does not change what the patient was told. */
 export const messages = {
   called: (room: Name): Message => ({ messageAr: callText(room).ar, messageEn: callText(room).en }),

@@ -14,6 +14,7 @@ import { Button, Dialog, Loading } from '../common/ui.tsx';
 import { ReportAction, UnacknowledgedLabel } from './AlertsPanel.tsx';
 import { PlaceSelect, PrioritySelect } from './dialogs.tsx';
 import { ReasonField, ReasonText } from './reason.tsx';
+import { ReportButtonField, ReportOffLabel } from './report-button.tsx';
 
 const Section = ({ title, children }: { title: string; children: ReactNode }) => (
   <section className="border-t border-line py-5">
@@ -85,7 +86,7 @@ export function VisitDrawer({ visitId, alerts, onClose, onCall, onAccess }: Prop
   return (
     <Dialog side title={visit.publicVisitNumber} onClose={onClose}>
       <div className="flex flex-wrap items-center justify-between gap-3 pb-5">
-        <VisitStatusLabel status={visit.status} />
+        <div className="flex flex-wrap items-center gap-2"><VisitStatusLabel status={visit.status} /><ReportOffLabel visit={visit} /></div>
         {!done && (
           <div className="flex flex-wrap gap-2">
             <Button variant="teal" onClick={() => onCall(visit)}>
@@ -166,6 +167,10 @@ export function VisitDrawer({ visitId, alerts, onClose, onCall, onAccess }: Prop
 
           <Section title={tr(n.priorityManual)}>
             <PrioritySelect value={visit.priority} disabled={locked} onChange={(priority) => patch('priority', { priority })} />
+          </Section>
+
+          <Section title={tr(n.reportButtonTitle)}>
+            <ReportButtonField checked={visit.reportEnabled} disabled={locked} onChange={(enabled) => patch('report-button', { enabled })} />
           </Section>
         </>
       )}

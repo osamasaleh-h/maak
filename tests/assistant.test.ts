@@ -9,7 +9,7 @@ import type { Lang, Text } from '../client/src/translations/i18n.tsx';
 
 const trFor = (lang: Lang) => (text: Text, params?: Record<string, string | number>) => text[lang].replace(/\{(\w+)\}/g, (_, k: string) => String(params?.[k]));
 const visit = (change: Partial<PatientVisit>): PatientVisit => ({
-  publicVisitNumber: 'ER-101', status: 'waiting', waitingArea: null, assignedRoom: null, registeredAt: '', updatedAt: '', feedbackGiven: false, serverTime: '', ...change,
+  publicVisitNumber: 'ER-101', status: 'waiting', waitingArea: null, assignedRoom: null, registeredAt: '', updatedAt: '', reportEnabled: true, feedbackGiven: false, serverTime: '', ...change,
 });
 const topicOf = (question: string) => {
   const match = matchQuestion(question, guide);

@@ -1,6 +1,6 @@
 import { aliasedTable, and, desc, eq, gt, inArray, ne, or } from 'drizzle-orm';
 import { REPORT_COOLDOWN_SECONDS, type AlertStatus } from '../../shared/constants.ts';
-import { messages } from '../../shared/messages.ts';
+import { messages, REPORT_OFF_TEXT } from '../../shared/messages.ts';
 import { alerts, rooms, users, visits, waitingAreas } from '../../shared/schema.ts';
 import type { AlertTimeline, StaffAlert } from '../../shared/types.ts';
 import { config } from '../config.ts';
@@ -25,6 +25,7 @@ const toTimeline = (alert: typeof alerts.$inferSelect): AlertTimeline => ({
 /**
  * Stores the report. It never changes priority or stage: people decide those.
  * An unanswered report does not block another one; only rapid repeat taps are refused.
+ * A retry of a stored report is recognised first, so it succeeds even if a nurse has turned the button off since.
  */
 export async function submitReport(visitId: number, clientRequestId: string): Promise<{ alert: AlertTimeline; created: boolean }> {
   return db.transaction(async (tx) => {
@@ -32,6 +33,7 @@ export async function submitReport(visitId: number, clientRequestId: string): Pr
     const [repeat] = await tx.select().from(alerts).where(and(eq(alerts.visitId, visitId), eq(alerts.clientRequestId, clientRequestId)));
     if (repeat) return { alert: toTimeline(repeat), created: false };
     if (visit.currentStatus === 'completed') throw new AppError(409, 'VISIT_COMPLETED', 'This visit is already completed');
+    if (!visit.reportEnabled) throw new AppError(409, 'REPORT_DISABLED', REPORT_OFF_TEXT.en);
 
     const [last] = await tx.select().from(alerts).where(eq(alerts.visitId, visitId)).orderBy(desc(alerts.id)).limit(1);
     const wait = last ? REPORT_COOLDOWN_SECONDS - (Date.now() - last.submittedAt.getTime()) / 1000 : 0;

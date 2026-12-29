@@ -15,7 +15,7 @@ import { Button, Dialog, VisitNumber } from '../common/ui.tsx';
 import { FeedbackCard } from '../patient/FeedbackCard.tsx';
 import { JourneySteps } from '../patient/JourneySteps.tsx';
 import { MaybeOld } from '../patient/MaybeOld.tsx';
-import { ImmediateHelp, ReportButton } from '../patient/ReportDialog.tsx';
+import { ImmediateHelp, ReportArea } from '../patient/ReportDialog.tsx';
 import { SpeakButton } from './SpeakButton.tsx';
 
 function Tile({ icon: Icon, label, hint, tone, onClick }: { icon: LucideIcon; label: string; hint: string; tone: string; onClick: () => void }) {
@@ -67,7 +67,7 @@ export function SimpleHome({ stale, visit, journey, latest, onReport, onJourney,
       {done && <FeedbackCard simple given={visit.feedbackGiven} />}
       {!done && (
         <>
-          <ReportButton onClick={onReport} />
+          <ReportArea enabled={visit.reportEnabled} onClick={onReport} />
           <ImmediateHelp />
         </>
       )}

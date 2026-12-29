@@ -35,6 +35,7 @@ Some screens have no recording because they name a place the recording would not
 | `ar/report-acknowledged.mp3` | أكّد الطاقم استلام بلاغك. هذا التأكيد ليس تقييمًا طبيًا. |
 | `ar/report-reviewed.mp3` | سجّل أحد أفراد الطاقم أن بلاغك تمت مراجعته. |
 | `ar/report-unconfirmed.mp3` | لم يؤكد الطاقم استلام بلاغك بعد. توجّه إلى أقرب موظف الآن. |
+| `ar/report-off.mp3` | إذا تغيّرت حالتك، تحدّث مع أقرب موظف فورًا |
 | `ar/feedback-question.mp3` | كيف كانت تجربتك اليوم؟ التقييم اختياري، ولا نطلب أي معلومات طبية. |
 | `ar/feedback-thanks.mp3` | وصل تقييمك. شكرًا لك |
 | `ar/route-A-1.mp3` | اخرج من منطقة الانتظار A وانعطف يسارًا. عند التقاطع القريب من غرفة الفحص 2، انعطف يسارًا. ستجد غرفة الفحص 1 على يمينك. |
@@ -69,6 +70,7 @@ Some screens have no recording because they name a place the recording would not
 | `en/report-acknowledged.mp3` | Staff confirmed they received your report. This is not a medical assessment. |
 | `en/report-reviewed.mp3` | A staff member marked your report as reviewed. |
 | `en/report-unconfirmed.mp3` | Staff have not confirmed your report yet. Go to the nearest staff member now. |
+| `en/report-off.mp3` | If your condition changes, speak to the nearest staff member immediately |
 | `en/feedback-question.mp3` | How was your experience today? Rating is optional, and we do not ask for medical information. |
 | `en/feedback-thanks.mp3` | Your rating was received. Thank you |
 | `en/route-A-1.mp3` | Leave Waiting Area A and turn left. At the junction near Examination Room 2, turn left. Examination Room 1 is on your right. |

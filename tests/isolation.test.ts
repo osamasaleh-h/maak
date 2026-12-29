@@ -32,6 +32,7 @@ const everything = async () => JSON.stringify(await Promise.all([visits, alerts,
 const byId: [string, object?, 'called'?][] = [
   ['get /visits/:id'], ['get /visits/:id/history'],
   ['patch /visits/:id/reason', { reason: 'سبب آخر' }],
+  ['patch /visits/:id/report-button', { enabled: false }],
   ['patch /visits/:id/status', { status: 'assessed' }], ['patch /visits/:id/priority', { priority: 1 }], ['patch /visits/:id/location', { waitingArea: HAYAT.areaA }],
   ['post /visits/:id/call', { room: HAYAT.rooms[0] }], ['post /visits/:id/no-response', {}, 'called'], ['post /visits/:id/complete', {}, 'called'],
   ['post /visits/:id/regenerate-token', {}], ['post /visits/:id/revoke-token', {}],

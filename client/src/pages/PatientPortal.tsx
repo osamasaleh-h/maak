@@ -13,7 +13,7 @@ import { Brand, Button, Dialog, LanguageToggle, Loading, VisitNumber } from '../
 import { Assistant } from '../components/patient/Assistant.tsx';
 import { ConnectionStatus } from '../components/patient/ConnectionStatus.tsx';
 import { FeedbackCard } from '../components/patient/FeedbackCard.tsx';
-import { ImmediateHelp, ReportButton, ReportDialog } from '../components/patient/ReportDialog.tsx';
+import { ImmediateHelp, ReportArea, ReportDialog } from '../components/patient/ReportDialog.tsx';
 import { UnconfirmedReport } from '../components/patient/UnconfirmedReport.tsx';
 import { HospitalMap } from '../components/patient/HospitalMap.tsx';
 import { MaybeOld } from '../components/patient/MaybeOld.tsx';
@@ -283,7 +283,7 @@ function Home({ stale, visit, journey, latest, onReport, onMap }: { stale: boole
         </div>
       </section>
 
-      {!done && <><ReportButton onClick={onReport} /><ImmediateHelp /></>}
+      {!done && <><ReportArea enabled={visit.reportEnabled} onClick={onReport} /><ImmediateHelp /></>}
 
       {done && <FeedbackCard given={visit.feedbackGiven} />}
 

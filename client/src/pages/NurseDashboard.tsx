@@ -8,6 +8,7 @@ import { Button, ConnectionBanner, Loading, VisitNumber } from '../components/co
 import { AlertsPanel } from '../components/nurse/AlertsPanel.tsx';
 import { CallDialog, CreateVisitDialog, QrDialog } from '../components/nurse/dialogs.tsx';
 import { ReasonText } from '../components/nurse/reason.tsx';
+import { ReportOffLabel } from '../components/nurse/report-button.tsx';
 import { AlarmSoundBar, ReportAlarm } from '../components/nurse/ReportAlarm.tsx';
 import { VisitDrawer } from '../components/nurse/VisitDrawer.tsx';
 import { useNurseHospital } from '../hooks/useHospital.ts';
@@ -170,6 +171,7 @@ function VisitCards({ visits, onOpen, onCall }: VisitsProps) {
               <VisitStatusLabel status={visit.status} />
             </div>
             <p className="mt-1"><span className="text-muted">{tr(n.reason)}:</span> <ReasonText reason={visit.reason} className="font-semibold" /></p>
+            <ReportOffLabel visit={visit} className="mt-2" />
             <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1.5">
               {facts.map(({ label, value }) => <div key={label.en} className="min-w-0"><dt className="text-sm text-muted">{tr(label)}</dt><dd className="break-words">{value}</dd></div>)}
             </dl>
@@ -198,7 +200,7 @@ function VisitTable({ visits, onOpen, onCall }: VisitsProps) {
           {visits.map((visit) => (
             <tr key={visit.id} className={visit.newReports ? 'bg-danger-wash' : 'bg-white hover:bg-surface'}>
               <th scope="row" className="py-3 ps-5 pe-3 text-start text-lg font-bold whitespace-nowrap"><VisitNumber>{visit.publicVisitNumber}</VisitNumber></th>
-              <td className="max-w-56 min-w-36 px-3"><ReasonText reason={visit.reason} /></td>
+              <td className="max-w-56 min-w-36 px-3 py-2"><ReasonText reason={visit.reason} /><ReportOffLabel visit={visit} className="mt-1" /></td>
               <td className="px-3 whitespace-nowrap tabular-nums">{time(visit.registeredAt)}</td>
               <td className="px-3 whitespace-nowrap tabular-nums"><Waited visit={visit} now={now} /></td>
               <td className="px-3 whitespace-nowrap"><Priority visit={visit} /></td>

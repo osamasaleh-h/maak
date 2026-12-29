@@ -11,7 +11,7 @@ import { useI18n } from '../../translations/i18n.tsx';
 import { SpeakButton } from '../accessibility/SpeakButton.tsx';
 import { Button } from '../common/ui.tsx';
 import { MaybeOld } from './MaybeOld.tsx';
-import { ReportButton } from './ReportDialog.tsx';
+import { ReportArea } from './ReportDialog.tsx';
 
 type Props = { visit: PatientVisit; guide: Guide; stale: boolean; onMap: (destination: LocationId) => void; onReport: () => void };
 
@@ -41,7 +41,7 @@ export function Assistant({ visit, guide, stale, onMap, onReport }: Props) {
     // Closes the phone keyboard, which would cover the answer.
     (document.activeElement as HTMLElement | null)?.blur();
   };
-  const answer = shown && <AnswerCard guide={guide} answer={answerFor(shown.match, visit, guide, tr)} stale={stale} onMap={onMap} onReport={onReport} />;
+  const answer = shown && <AnswerCard reportEnabled={visit.reportEnabled} guide={guide} answer={answerFor(shown.match, visit, guide, tr)} stale={stale} onMap={onMap} onReport={onReport} />;
 
   return (
     <>
@@ -85,7 +85,7 @@ export function Assistant({ visit, guide, stale, onMap, onReport }: Props) {
   );
 }
 
-function AnswerCard({ guide, answer, stale, onMap, onReport }: { guide: Guide; answer: Answer; stale: boolean; onMap: Props['onMap']; onReport: () => void }) {
+function AnswerCard({ reportEnabled, guide, answer, stale, onMap, onReport }: { reportEnabled: boolean; guide: Guide; answer: Answer; stale: boolean; onMap: Props['onMap']; onReport: () => void }) {
   const { tr } = useI18n();
   return (
     <div className="space-y-3">
@@ -100,7 +100,7 @@ function AnswerCard({ guide, answer, stale, onMap, onReport }: { guide: Guide; a
           ))}
         </ul>
       )}
-      {answer.report && <ReportButton onClick={onReport} />}
+      {answer.report && <ReportArea enabled={reportEnabled} onClick={onReport} />}
     </div>
   );
 }

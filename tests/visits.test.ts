@@ -61,7 +61,7 @@ describe('creating visits and QR access', () => {
     const { token } = await newVisit(nurse, { priority: 1 });
     const res = await (await openPortal(token)).get('/api/patient/visit').expect(200);
     expect(Object.keys(res.body.data).sort()).toEqual(
-      ['assignedRoom', 'feedbackGiven', 'publicVisitNumber', 'registeredAt', 'serverTime', 'status', 'updatedAt', 'waitingArea'],
+      ['assignedRoom', 'feedbackGiven', 'publicVisitNumber', 'registeredAt', 'reportEnabled', 'serverTime', 'status', 'updatedAt', 'waitingArea'],
     );
   });
 

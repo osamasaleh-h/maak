@@ -1,0 +1,1 @@
+ALTER TABLE "visits" ADD COLUMN "report_enabled" boolean DEFAULT true NOT NULL;

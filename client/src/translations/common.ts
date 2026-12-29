@@ -1,5 +1,6 @@
 import type { AlertStatus, VisitStatus } from '../../../shared/constants.ts';
 import type { ErrorCode } from '../../../shared/types.ts';
+import { REPORT_OFF_TEXT } from '../../../shared/messages.ts';
 import type { Text } from './i18n.tsx';
 
 export const common = {
@@ -57,6 +58,7 @@ export const errorText: Record<ErrorCode | 'NETWORK', Text> = {
   FEEDBACK_EXISTS: { ar: 'وصل تقييم هذه الزيارة من قبل.', en: 'This visit was already rated.' },
   OPEN_REPORTS: { ar: 'راجع بلاغات تغيّر الحالة المفتوحة قبل إنهاء الزيارة.', en: 'Review the open condition reports before completing this visit.' },
   REPORT_COOLDOWN: { ar: 'وصل بلاغك السابق إلى الطاقم قبل لحظات.', en: 'Staff received your previous report moments ago.' },
+  REPORT_DISABLED: REPORT_OFF_TEXT,
   INVALID_TRANSITION: { ar: 'حدّث زميل هذا البلاغ قبلك. ظهرت الحالة الأحدث الآن.', en: 'A colleague already updated this report. The latest status is now shown.' },
   DEMO_DISABLED: { ar: 'إعادة ضبط العرض التجريبي غير مفعّلة.', en: 'Demo reset is turned off.' },
   PLACE_INACTIVE: { ar: 'هذا المكان لم يعد مستخدمًا. اختر مكانًا آخر.', en: 'This place is no longer in use. Choose another one.' },
