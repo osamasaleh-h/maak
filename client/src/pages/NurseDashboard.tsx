@@ -192,13 +192,13 @@ function VisitTable({ visits, onOpen, onCall }: VisitsProps) {
     <div className="overflow-x-auto">
       <table className="w-full min-w-[68rem] text-start">
         <thead className="border-b border-line text-sm text-muted">
-          <tr>{columns.map((c) => <th key={c.en} scope="col" className="px-3 py-3 text-start font-medium first:ps-5">{tr(c)}</th>)}</tr>
+          <tr>{columns.map((c) => <th key={c.en} scope="col" className="px-3 py-3 text-start font-medium first:ps-5 last:sticky last:end-0 last:bg-white">{tr(c)}</th>)}</tr>
         </thead>
         <tbody className="divide-y divide-line">
           {visits.map((visit) => (
-            <tr key={visit.id} className={visit.newReports ? 'bg-danger-wash' : 'hover:bg-surface'}>
+            <tr key={visit.id} className={visit.newReports ? 'bg-danger-wash' : 'bg-white hover:bg-surface'}>
               <th scope="row" className="py-3 ps-5 pe-3 text-start text-lg font-bold whitespace-nowrap"><VisitNumber>{visit.publicVisitNumber}</VisitNumber></th>
-              <td className="max-w-56 px-3"><ReasonText reason={visit.reason} /></td>
+              <td className="max-w-56 min-w-36 px-3"><ReasonText reason={visit.reason} /></td>
               <td className="px-3 whitespace-nowrap tabular-nums">{time(visit.registeredAt)}</td>
               <td className="px-3 whitespace-nowrap tabular-nums"><Waited visit={visit} now={now} /></td>
               <td className="px-3 whitespace-nowrap"><Priority visit={visit} /></td>
@@ -206,7 +206,8 @@ function VisitTable({ visits, onOpen, onCall }: VisitsProps) {
               <td className="px-3">{visit.waitingArea ? tr(visit.waitingArea.name) : '—'}</td>
               <td className="px-3">{visit.assignedRoom ? tr(visit.assignedRoom.name) : '—'}</td>
               <td className="px-3 whitespace-nowrap"><Reports visit={visit} /></td>
-              <td className="px-3">
+              {/* Stays in view when the table is wider than its space. */}
+              <td className="sticky end-0 bg-inherit px-3">
                 <div className="flex gap-2">
                   <Button size="sm" variant="outline" onClick={() => onOpen(visit.id)}>{tr(n.details)}</Button>
                   {visit.status !== 'completed' && (
