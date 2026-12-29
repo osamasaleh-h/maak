@@ -28,6 +28,7 @@ function toStaffVisit({ visit, room, area, open, fresh, opened }: StaffVisitRow)
     id: visit.id,
     publicVisitNumber: visit.publicVisitNumber,
     status: visit.currentStatus,
+    reason: visit.visitReason,
     priority: visit.staffAssignedPriority,
     waitingArea: toPlace(area),
     assignedRoom: toPlace(room),
@@ -123,6 +124,7 @@ export async function createVisit(input: z.infer<typeof createVisitSchema>, staf
         publicVisitNumber,
         currentStatus: input.status,
         staffAssignedPriority: input.priority,
+        visitReason: input.reason,
         waitingAreaId: input.waitingArea,
         registeredAt: now,
         waitingStartedAt: input.status === 'waiting' ? now : null,
@@ -173,6 +175,18 @@ export async function updatePriority(staff: Staff, id: number, priority: number 
       userId: staff.id, visitId: id, action: 'visit.priority', entityType: 'visit', entityId: id,
       details: { from: visit.staffAssignedPriority, to: priority },
     });
+  });
+  return getStaffVisit(staff.hospitalId, id);
+}
+
+/** The history says only that the reason changed. The text itself never enters the audit log. */
+export async function updateReason(staff: Staff, id: number, reason: string): Promise<StaffVisit> {
+  await db.transaction(async (tx) => {
+    const visit = await lockActiveVisit(tx, staff, id);
+    if (visit.visitReason === reason) return;
+    // updatedAt is left alone: patients see it, and nothing they can see has changed.
+    await tx.update(visits).set({ visitReason: reason }).where(eq(visits.id, id));
+    await audit(tx, { userId: staff.id, visitId: id, action: 'visit.reason', entityType: 'visit', entityId: id });
   });
   return getStaffVisit(staff.hospitalId, id);
 }

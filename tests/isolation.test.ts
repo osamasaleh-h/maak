@@ -8,7 +8,7 @@ import { adminRoutes } from '../server/routes/admin.routes.ts';
 import { nurseRoutes } from '../server/routes/nurse.routes.ts';
 import { patientRoutes } from '../server/routes/patient.routes.ts';
 import { addDemoHospitals } from '../server/services/demo.service.ts';
-import { client, HAYAT, newVisit, NOOR, openPortal, resetDatabase, signIn, type Client } from './helpers.ts';
+import { client, HAYAT, newVisit, NOOR, openPortal, REASON, resetDatabase, signIn, type Client } from './helpers.ts';
 
 let nurse: Client;
 let noorNurse: Client;
@@ -31,6 +31,7 @@ const everything = async () => JSON.stringify(await Promise.all([visits, alerts,
 /** Every nurse endpoint that names a record. `state` puts the other hospital's visit where the action would work. */
 const byId: [string, object?, 'called'?][] = [
   ['get /visits/:id'], ['get /visits/:id/history'],
+  ['patch /visits/:id/reason', { reason: 'سبب آخر' }],
   ['patch /visits/:id/status', { status: 'assessed' }], ['patch /visits/:id/priority', { priority: 1 }], ['patch /visits/:id/location', { waitingArea: HAYAT.areaA }],
   ['post /visits/:id/call', { room: HAYAT.rooms[0] }], ['post /visits/:id/no-response', {}, 'called'], ['post /visits/:id/complete', {}, 'called'],
   ['post /visits/:id/regenerate-token', {}], ['post /visits/:id/revoke-token', {}],
@@ -113,11 +114,11 @@ describe('rooms and waiting areas', () => {
     await call(NOOR.rooms[0]!).expect(404);
     await move({ assignedRoom: NOOR.rooms[0] }).expect(404);
     await move({ waitingArea: NOOR.area }).expect(404);
-    await nurse.post('/api/nurse/visits').send({ waitingArea: NOOR.area }).expect(404);
+    await nurse.post('/api/nurse/visits').send({ reason: REASON, waitingArea: NOOR.area }).expect(404);
 
     await db.update(rooms).set({ active: false }).where(eq(rooms.id, 2));
     await db.update(waitingAreas).set({ active: false }).where(eq(waitingAreas.id, HAYAT.areaB));
-    for (const request of [call(2), move({ assignedRoom: 2 }), move({ waitingArea: HAYAT.areaB }), nurse.post('/api/nurse/visits').send({ waitingArea: HAYAT.areaB })]) {
+    for (const request of [call(2), move({ assignedRoom: 2 }), move({ waitingArea: HAYAT.areaB }), nurse.post('/api/nurse/visits').send({ reason: REASON, waitingArea: HAYAT.areaB })]) {
       expect((await request.expect(409)).body.error.code).toBe('PLACE_INACTIVE');
     }
     expect((await nurse.get(`/api/nurse/visits/${visit.id}`)).body.data).toMatchObject({ status: 'waiting', assignedRoom: null, waitingArea: null });
@@ -226,7 +227,7 @@ describe('adding the demo hospitals to a database in use', () => {
 describe('inactive hospital', () => {
   it('refuses new visits, and lets open ones continue', async () => {
     await db.update(hospitals).set({ status: 'inactive' }).where(eq(hospitals.id, NOOR.id));
-    expect((await noorNurse.post('/api/nurse/visits').send({}).expect(409)).body.error.code).toBe('HOSPITAL_INACTIVE');
+    expect((await noorNurse.post('/api/nurse/visits').send({ reason: REASON }).expect(409)).body.error.code).toBe('HOSPITAL_INACTIVE');
     await noorNurse.post(`/api/nurse/visits/${theirs.visit.id}/call`).send({ room: NOOR.rooms[0] }).expect(200);
     expect((await theirPatient.get('/api/patient/visit').expect(200)).body.data.status).toBe('called');
     await noorNurse.patch(`/api/nurse/alerts/${theirReport}/acknowledge`).expect(200);

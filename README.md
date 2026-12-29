@@ -10,6 +10,7 @@ A smart emergency department communication platform by team 3asfourrr, built for
 
 - Staff sign-in with separate nurse and administrator roles
 - Creating fictional visits with a public number (`ER-107`) and a private QR code
+- Reason for visit: what the patient says, written by the nurse. Only nurses of the same hospital see it. It is not a diagnosis and never affects priority
 - Patient portal: the visit journey first, with stage, place, next step and call state; unread notifications; and the "My condition has changed" report
 - Nurse dashboard: search, filters, reports, calling, stages, rooms, priority, history, QR renewal
 - Simple screen for patients: one tap gives large text, pictures, high contrast and a voice
@@ -168,7 +169,7 @@ Resetting the demo adds fictional completed visits from the past week (60 for Al
 
 1. Sign in as administrator, reset the demo, then sign out.
 2. Open the waiting display on a second screen and switch on audio.
-3. Sign in as nurse and create a visit.
+3. Sign in as nurse and create a visit. Choose or write a fictional reason.
 4. Scan the QR code with a phone. Check the visit number and waiting area.
 5. On the phone, press **شاشة أكبر وأسهل مع صوت**. It reads the current status aloud.
 6. On the phone, press **حالتي تغيّرت** and confirm.

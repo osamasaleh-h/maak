@@ -8,6 +8,7 @@ import { useI18n, type Text } from '../../translations/i18n.tsx';
 import { nurseText as n } from '../../translations/nurse.ts';
 import { AlertStatusPill } from '../common/StatusPill.tsx';
 import { Button, Loading, VisitNumber } from '../common/ui.tsx';
+import { ReasonText } from './reason.tsx';
 
 const nextStep: Partial<Record<AlertStatus, { path: string; label: Text }>> = {
   submitted: { path: 'acknowledge', label: n.acknowledge },
@@ -61,6 +62,7 @@ function AlertCard({ alert, onOpen }: { alert: StaffAlert; onOpen: (visitId: num
         {time(alert.submittedAt)} · {tr(n.ago, { time: duration(now - Date.parse(alert.submittedAt)) })}
         {place && ` · ${place}`}
       </p>
+      <p className="mt-1 text-sm">{tr(n.reason)}: <ReasonText reason={alert.reason} className="font-semibold" /></p>
       <div className="mt-2 empty:hidden"><UnacknowledgedLabel report={alert} /></div>
       {alert.acknowledgedAt && (
         <p className="text-sm text-muted">{tr(n.acknowledge)}: {time(alert.acknowledgedAt)} {alert.acknowledgedBy && tr(n.by, { name: alert.acknowledgedBy })}</p>

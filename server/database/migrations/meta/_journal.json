@@ -15,6 +15,13 @@
       "when": 1798491440428,
       "tag": "0001_multi_hospital",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798530514449,
+      "tag": "0002_visit_reason",
+      "breakpoints": true
     }
   ]
 }

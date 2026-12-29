@@ -54,6 +54,8 @@ export type StaffVisit = {
   id: number;
   publicVisitNumber: string;
   status: VisitStatus;
+  /** What the patient reports, not a diagnosis. Only nurses of the same hospital may receive it. null when not recorded. */
+  reason: string | null;
   priority: number | null;
   waitingArea: Place | null;
   assignedRoom: Place | null;
@@ -99,6 +101,8 @@ export type AlertTimeline = {
 export type StaffAlert = AlertTimeline & {
   visitId: number;
   publicVisitNumber: string;
+  /** See StaffVisit. */
+  reason: string | null;
   waitingArea: Place | null;
   assignedRoom: Place | null;
   acknowledgedBy: string | null;

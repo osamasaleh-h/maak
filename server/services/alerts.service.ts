@@ -56,6 +56,7 @@ export async function listStaffAlerts(hospitalId: number): Promise<StaffAlert[]>
     .select({
       alert: alerts,
       publicVisitNumber: visits.publicVisitNumber,
+      reason: visits.visitReason,
       area: waitingAreas,
       room: rooms,
       acknowledgedBy: acknowledger.username,

@@ -1,6 +1,8 @@
 /** The hospital that /display shows without a code, as it did before there were others. */
 export const DEFAULT_HOSPITAL_CODE = 'hayat';
 
+/** Characters in the reason for visit, after trimming. */
+export const REASON_LENGTH = { min: 3, max: 120 };
 export const HOSPITAL_STATUSES = ['trial', 'active', 'inactive'] as const;
 export type HospitalStatus = (typeof HOSPITAL_STATUSES)[number];
 

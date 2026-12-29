@@ -76,6 +76,8 @@ export const visits = pgTable('visits', {
   tokenExpiry: time('token_expiry').notNull(),
   currentStatus: visitStatus('current_status').notNull().default('registered'),
   staffAssignedPriority: integer('staff_assigned_priority'),
+  /** What the patient says brought them, for nurses of the same hospital only. Not a diagnosis. null on older visits. */
+  visitReason: text('visit_reason'),
   waitingAreaId: integer('waiting_area_id'),
   roomId: integer('room_id'),
   /** Values from before hospitals had their own places. Kept, but never read or written. */

@@ -17,6 +17,7 @@ const minutesAgo = (minutes: number) => new Date(Date.now() - minutes * 60_000);
 /** Fictional visits. `area` and `room` count from the hospital's first place. `steps` maps each stage reached to how many minutes ago it happened. */
 type DemoVisit = {
   priority: number | null;
+  reason: string;
   area: number | null;
   room?: number;
   steps: Partial<Record<VisitStatus, number>>;
@@ -26,19 +27,22 @@ type DemoVisit = {
   pastNumber?: string;
 };
 const demoVisits: DemoVisit[] = [
-  { priority: 4, area: 1, room: 1, steps: { registered: 190, assessed: 182, waiting: 180, called: 128, in_examination: 124, completed: 80 }, report: { submitted: 150, acknowledged: 147, reviewStarted: 146, reviewed: 140 }, feedback: { rating: 5, category: 'communication' } },
-  { priority: 2, area: 1, room: 1, steps: { registered: 95, assessed: 90, waiting: 88, called: 60, in_examination: 57 } },
-  { priority: 3, area: 2, room: 2, steps: { registered: 72, assessed: 66, waiting: 65, called: 3 } },
-  { priority: 3, area: 1, steps: { registered: 58, assessed: 51, waiting: 50 }, report: { submitted: 14, acknowledged: 11 } },
-  { priority: 4, area: 2, steps: { registered: 41, assessed: 34, waiting: 33 }, report: { submitted: 4 } },
-  { priority: null, area: null, steps: { registered: 6 } },
+  { priority: 4, reason: 'حرارة وسعال منذ يومين', area: 1, room: 1, steps: { registered: 190, assessed: 182, waiting: 180, called: 128, in_examination: 124, completed: 80 }, report: { submitted: 150, acknowledged: 147, reviewStarted: 146, reviewed: 140 }, feedback: { rating: 5, category: 'communication' } },
+  { priority: 2, reason: 'ألم في البطن', area: 1, room: 1, steps: { registered: 95, assessed: 90, waiting: 88, called: 60, in_examination: 57 } },
+  { priority: 3, reason: 'ألم في الكاحل بعد سقوط', area: 2, room: 2, steps: { registered: 72, assessed: 66, waiting: 65, called: 3 } },
+  { priority: 3, reason: 'دوخة منذ الصباح', area: 1, steps: { registered: 58, assessed: 51, waiting: 50 }, report: { submitted: 14, acknowledged: 11 } },
+  { priority: 4, reason: 'جرح صغير في اليد', area: 2, steps: { registered: 41, assessed: 34, waiting: 33 }, report: { submitted: 4 } },
+  { priority: null, reason: 'صداع', area: null, steps: { registered: 6 } },
 ];
 /** A quieter department for the other hospitals. */
 const otherDemoVisits: DemoVisit[] = [
-  { priority: 3, area: 1, room: 1, steps: { registered: 130, assessed: 124, waiting: 122, called: 85, in_examination: 82, completed: 40 }, feedback: { rating: 4, category: 'communication' } },
-  { priority: 2, area: 1, room: 2, steps: { registered: 64, assessed: 58, waiting: 57, called: 5 } },
-  { priority: 4, area: 1, steps: { registered: 35, assessed: 29, waiting: 28 } },
+  { priority: 3, reason: 'ألم في الظهر', area: 1, room: 1, steps: { registered: 130, assessed: 124, waiting: 122, called: 85, in_examination: 82, completed: 40 }, feedback: { rating: 4, category: 'communication' } },
+  { priority: 2, reason: 'حرارة', area: 1, room: 2, steps: { registered: 64, assessed: 58, waiting: 57, called: 5 } },
+  { priority: 4, reason: 'ألم في الركبة بعد التمرين', area: 1, steps: { registered: 35, assessed: 29, waiting: 28 } },
 ];
+
+/** Fictional, in the patient's words. Chosen by position, never related to the priority. */
+const PAST_REASONS = ['ألم في البطن', 'حرارة', 'ألم في الظهر', 'إصابة أثناء الرياضة', 'صداع', 'سعال', 'جرح في الإصبع', 'دوخة', 'ألم في الأذن'];
 
 type History = { seed: number; count: number };
 /**
@@ -69,6 +73,7 @@ function pastVisits({ seed, count }: History): DemoVisit[] {
     const acknowledged = submitted - random(1, 5);
     return {
       pastNumber: `ER-${String(101 - count + i).padStart(3, '0')}`,
+      reason: PAST_REASONS[i % PAST_REASONS.length]!,
       priority: random(2, 5),
       area: random(0, 1) ? 1 : 2,
       room: random(1, 3),
@@ -179,6 +184,7 @@ export async function resetDemoData(hospitalId: number, userId: number | null) {
           publicVisitNumber: demo.pastNumber ?? (await takeVisitNumber(tx, hospitalId)).publicVisitNumber,
           currentStatus: latest,
           staffAssignedPriority: demo.priority,
+          visitReason: demo.reason,
           waitingAreaId: pick(ownAreas, demo.area)?.id ?? null,
           roomId: room?.id ?? null,
           registeredAt: at('registered')!,

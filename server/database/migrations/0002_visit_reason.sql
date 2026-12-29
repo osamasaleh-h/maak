@@ -1,0 +1,1 @@
+ALTER TABLE "visits" ADD COLUMN "visit_reason" text;

@@ -13,6 +13,7 @@ Emergency department communication platform: patients follow their visit on a ph
 - Never suggest that waiting is safe, that a report equals an assessment, or that a call time is known.
 - Show success only after the server confirms it. Mark old data as old.
 - Priority, reports and staff names never reach the patient portal or public display. `getPatientVisit` lists allowed fields by hand; do the same for every public endpoint.
+- The reason for visit is what the patient says, not a diagnosis. Only `/api/nurse` may return it. Keep it out of patient, public, admin and super-admin answers, speech, URLs, logs and audit details, and never derive priority from it. `tests/reason.test.ts` checks this.
 - Every flow must also work for patients without a phone.
 - Hospitals never see each other. Take the hospital from `res.locals.staff` or the patient's visit, never from client input; filter every query by it; answer 404 for a foreign record. A new private endpoint must be added to `tests/isolation.test.ts`, which fails when one is missing.
 - This branch uses only `MULTI_DATABASE_URL`. Never open or migrate `DATABASE_URL`; it belongs to the `stable-demo` tag.
@@ -36,7 +37,7 @@ Success is `{ data }`; failure is `{ error: { code, message } }`. Codes are in `
 
 - `/api/auth`: login, logout, me
 - `/api/nurse/hospital`, `/api/patient/hospital`: name, rooms, waiting areas and contact text of the own hospital
-- `/api/nurse/visits`: list, create, `:id`, `:id/history`, `:id/status|priority|location` (PATCH), `:id/call|no-response|complete|regenerate-token|revoke-token` (POST)
+- `/api/nurse/visits`: list, create, `:id`, `:id/history`, `:id/status|priority|reason|location` (PATCH), `:id/call|no-response|complete|regenerate-token|revoke-token` (POST)
 - `/api/nurse/alerts`: list, then `:id/acknowledge` → `:id/review` → `:id/resolve` (strict order)
 - `/api/patient`: `access` (swap token for cookie), `visit`, `journey`, `alerts`, `notifications`, `notifications/read` (the seen list, never an active call), `notifications/:id/read`, `feedback` (one per completed visit, no free text)
 - `/api/public/calls` (Al Hayat) and `/api/public/calls/:code`: no sign-in, so visit number, room and call time only

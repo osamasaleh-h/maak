@@ -13,6 +13,7 @@ import { AlertStatusPill, VisitStatusLabel } from '../common/StatusPill.tsx';
 import { Button, Dialog, Loading } from '../common/ui.tsx';
 import { ReportAction, UnacknowledgedLabel } from './AlertsPanel.tsx';
 import { PlaceSelect, PrioritySelect } from './dialogs.tsx';
+import { ReasonField, ReasonText } from './reason.tsx';
 
 const Section = ({ title, children }: { title: string; children: ReactNode }) => (
   <section className="border-t border-line py-5">
@@ -20,6 +21,35 @@ const Section = ({ title, children }: { title: string; children: ReactNode }) =>
     {children}
   </section>
 );
+
+function Reason({ visit, editable }: { visit: StaffVisit; editable: boolean }) {
+  const { tr } = useI18n();
+  const { act, busy } = useAction();
+  /** null while not editing. */
+  const [draft, setDraft] = useState<string | null>(null);
+  if (draft === null || !editable) {
+    return (
+      <div className="flex items-start justify-between gap-3">
+        <p className="min-w-0 pt-1 text-lg"><ReasonText reason={visit.reason} /></p>
+        {editable && <Button size="sm" variant="outline" onClick={() => setDraft(visit.reason ?? '')}>{tr(n.reasonEdit)}</Button>}
+      </div>
+    );
+  }
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        act({ run: () => api.patch(`/nurse/visits/${visit.id}/reason`, { reason: draft }), success: tr(n.saved), onDone: () => setDraft(null) });
+      }}
+    >
+      <ReasonField value={draft} onChange={setDraft} />
+      <div className="mt-3 flex gap-2">
+        <Button type="submit" size="sm" disabled={busy}>{tr(common.save)}</Button>
+        <Button size="sm" variant="outline" onClick={() => setDraft(null)}>{tr(common.cancel)}</Button>
+      </div>
+    </form>
+  );
+}
 
 type Props = { visitId: number; alerts: StaffAlert[]; onClose: () => void; onCall: (visit: StaffVisit) => void; onAccess: (access: VisitAccess) => void };
 
@@ -85,6 +115,8 @@ export function VisitDrawer({ visitId, alerts, onClose, onCall, onAccess }: Prop
           </div>
         </div>
       )}
+
+      <Section title={tr(n.reason)}><Reason visit={visit} editable={!done} /></Section>
 
       {mine.length > 0 && (
         <Section title={tr(n.reportsPanel)}>

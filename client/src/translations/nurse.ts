@@ -45,6 +45,12 @@ export const nurseText = {
   startReview: { ar: 'بدء المراجعة', en: 'Start review' },
   markReviewed: { ar: 'تمت المراجعة', en: 'Mark reviewed' },
   by: { ar: 'بواسطة {name}', en: 'by {name}' },
+  reason: { ar: 'سبب الزيارة', en: 'Reason for visit' },
+  reasonNote: { ar: 'اكتب ما يقوله المريض، وليس تشخيصًا. بيانات خيالية فقط، بدون أسماء أو أرقام هوية.', en: 'Write what the patient says, not a diagnosis. Fictional data only, no names or ID numbers.' },
+  reasonQuick: { ar: 'اختيارات سريعة', en: 'Quick choices' },
+  reasonLength: { ar: 'من {min} إلى {max} حرفًا', en: '{min} to {max} characters' },
+  reasonMissing: { ar: 'غير مسجّل', en: 'Not recorded' },
+  reasonEdit: { ar: 'تعديل', en: 'Edit' },
   createTitle: { ar: 'تسجيل زيارة خيالية', en: 'Register a fictional visit' },
   createNote: { ar: 'لا تُدخل أي بيانات مرضى حقيقية. يُنشأ رقم الزيارة تلقائيًا.', en: 'Never enter real patient data. The visit number is created automatically.' },
   startingStage: { ar: 'المرحلة الحالية', en: 'Current stage' },
@@ -86,9 +92,20 @@ export const nurseText = {
   called: { ar: 'تم نداء {visit} إلى {room}', en: 'Called {visit} to {room}' },
 } satisfies Record<string, Text>;
 
+/** Things patients say, in no order of importance. They only fill in the text box. */
+export const quickReasons: Text[] = [
+  { ar: 'ألم في البطن', en: 'Stomach pain' },
+  { ar: 'ألم في الصدر', en: 'Chest pain' },
+  { ar: 'حرارة', en: 'Fever' },
+  { ar: 'صعوبة في التنفس', en: 'Difficulty breathing' },
+  { ar: 'إصابة أو سقوط', en: 'Injury or fall' },
+  { ar: 'دوخة', en: 'Dizziness' },
+];
+
 export const historyText: Record<string, Text> = {
   'visit.created': { ar: 'تسجيل الزيارة', en: 'Visit registered' },
   'visit.status': { ar: 'تغيير المرحلة إلى: {to}', en: 'Stage changed to: {to}' },
+  'visit.reason': { ar: 'تعديل سبب الزيارة', en: 'Reason for visit changed' },
   'visit.priority': { ar: 'تغيير الأولوية من {from} إلى {to}', en: 'Priority changed from {from} to {to}' },
   'visit.location': { ar: 'تغيير المكان: {area}، {room}', en: 'Location changed: {area}, {room}' },
   'visit.called': { ar: 'نداء إلى {room}', en: 'Called to {room}' },

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { FEEDBACK_CATEGORIES, INITIAL_STATUSES, SETTABLE_STATUSES, VISIT_STATUSES, HOSPITAL_STATUSES } from './constants.ts';
+import { FEEDBACK_CATEGORIES, INITIAL_STATUSES, SETTABLE_STATUSES, VISIT_STATUSES, HOSPITAL_STATUSES, REASON_LENGTH } from './constants.ts';
 import { FLOOR_PLAN_IDS } from './floor-plans.ts';
 
 /** Whether the place exists, is open and belongs to the hospital is checked against the database. */
@@ -11,7 +11,11 @@ export const loginSchema = z.object({
   password: z.string().min(1).max(200),
 });
 
+/** Never put the received text in a message: messages are returned and could be logged. */
+const reason = z.string().transform((text) => text.replace(/\s+/g, ' ').trim()).pipe(z.string().min(REASON_LENGTH.min).max(REASON_LENGTH.max).regex(/^\P{Cc}+$/u));
+
 export const createVisitSchema = z.object({
+  reason,
   status: z.enum(INITIAL_STATUSES).default('waiting'),
   waitingArea: placeId.nullable().default(null),
   priority: priority.default(null),
@@ -24,6 +28,7 @@ export const listVisitsSchema = z.object({
 });
 
 export const updateStatusSchema = z.object({ status: z.enum(SETTABLE_STATUSES) });
+export const updateReasonSchema = z.object({ reason });
 export const updatePrioritySchema = z.object({ priority });
 export const updateLocationSchema = z
   .object({ waitingArea: placeId.nullable().optional(), assignedRoom: placeId.nullable().optional() })

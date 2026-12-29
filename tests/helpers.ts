@@ -12,6 +12,9 @@ import { hashPassword } from '../server/utils/crypto.ts';
 export const PASSWORD = 'test-only-password';
 const passwordHash = hashPassword(PASSWORD);
 
+/** Fictional. Searched for in every answer that must not contain it. */
+export const REASON = 'سبب خيالي للاختبار';
+
 /** A browser-like client that keeps cookies and sends the CSRF header. */
 export const client = (app = createApp()) => request.agent(app).set(CSRF_HEADER, '1');
 export type Client = ReturnType<typeof client>;
@@ -41,7 +44,7 @@ export async function signIn(username: 'nurse' | 'admin' | 'noor-nurse' | 'noor-
 }
 
 export async function newVisit(nurse: Client, body: object = {}): Promise<VisitAccess & { token: string }> {
-  const res = await nurse.post('/api/nurse/visits').send(body).expect(201);
+  const res = await nurse.post('/api/nurse/visits').send({ reason: REASON, ...body }).expect(201);
   return { ...res.body.data, token: res.body.data.patientUrl.split('/').pop() };
 }
 

@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { auditLogs, hospitals, users } from '../shared/schema.ts';
 import type { HospitalSummary } from '../shared/types.ts';
 import { db } from '../server/database/db.ts';
-import { client, HAYAT, newVisit, NOOR, openPortal, resetDatabase, signIn, type Client } from './helpers.ts';
+import { client, HAYAT, newVisit, NOOR, openPortal, REASON, resetDatabase, signIn, type Client } from './helpers.ts';
 
 let boss: Client;
 let nurse: Client;
@@ -97,7 +97,7 @@ describe('status', () => {
     const { visit, token } = await newVisit(nurse);
     const patient = await openPortal(token);
     expect((await status(HAYAT.id, 'inactive').expect(200)).body.data[0].status).toBe('inactive');
-    const refused = await nurse.post('/api/nurse/visits').send({}).expect(409);
+    const refused = await nurse.post('/api/nurse/visits').send({ reason: REASON }).expect(409);
     expect(refused.body.error.code).toBe('HOSPITAL_INACTIVE');
     // Everything already open continues.
     await patient.get('/api/patient/visit').expect(200);

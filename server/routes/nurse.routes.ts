@@ -34,6 +34,9 @@ export function nurseRoutes() {
   router.patch('/visits/:id/priority', async (req, res) => {
     res.json({ data: await visits.updatePriority(staff(res), id(req), v.updatePrioritySchema.parse(req.body).priority) });
   });
+  router.patch('/visits/:id/reason', async (req, res) => {
+    res.json({ data: await visits.updateReason(staff(res), id(req), v.updateReasonSchema.parse(req.body).reason) });
+  });
   router.patch('/visits/:id/location', async (req, res) => {
     res.json({ data: await visits.updateLocation(staff(res), id(req), v.updateLocationSchema.parse(req.body)) });
   });

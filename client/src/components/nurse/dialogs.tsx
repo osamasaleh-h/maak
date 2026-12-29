@@ -12,6 +12,7 @@ import { statusLabels } from '../../translations/common.ts';
 import { useI18n } from '../../translations/i18n.tsx';
 import { nurseText as n } from '../../translations/nurse.ts';
 import { Button, Dialog, Loading, VisitNumber } from '../common/ui.tsx';
+import { ReasonField, ReasonText } from './reason.tsx';
 
 export function PrioritySelect({ value, onChange, disabled }: { value: number | null; onChange: (value: number | null) => void; disabled?: boolean }) {
   const { tr } = useI18n();
@@ -45,16 +46,18 @@ export function CreateVisitDialog({ onClose, onCreated }: { onClose: () => void;
   const [chosenArea, setChosenArea] = useState<number | null>();
   const waitingArea = chosenArea === undefined ? areas?.find((a) => a.active)?.id ?? null : chosenArea;
   const [priority, setPriority] = useState<number | null>(null);
+  const [reason, setReason] = useState('');
   return (
     <Dialog title={tr(n.createTitle)} onClose={onClose}>
       <form
         className="space-y-4"
         onSubmit={(event) => {
           event.preventDefault();
-          act({ run: () => api.post<VisitAccess>('/nurse/visits', { status, waitingArea, priority }), onDone: onCreated });
+          act({ run: () => api.post<VisitAccess>('/nurse/visits', { reason, status, waitingArea, priority }), onDone: onCreated });
         }}
       >
         <p className="text-muted">{tr(n.createNote)}</p>
+        <ReasonField value={reason} onChange={setReason} />
         <label className="block">
           <span className="label">{tr(n.startingStage)}</span>
           <select className="field" value={status} onChange={(e) => setStatus(e.target.value as typeof status)}>
@@ -130,6 +133,7 @@ export function CallDialog({ visit, onClose }: { visit: StaffVisit; onClose: () 
           });
         }}
       >
+        <p className="mb-4"><span className="text-muted">{tr(n.reason)}:</span> <ReasonText reason={visit.reason} className="font-semibold" /></p>
         <fieldset>
           <legend className="label">{tr(n.callChoose)}</legend>
           {!rooms && <Loading />}

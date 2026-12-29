@@ -7,6 +7,7 @@ import { VisitStatusLabel } from '../components/common/StatusPill.tsx';
 import { Button, ConnectionBanner, Loading, VisitNumber } from '../components/common/ui.tsx';
 import { AlertsPanel } from '../components/nurse/AlertsPanel.tsx';
 import { CallDialog, CreateVisitDialog, QrDialog } from '../components/nurse/dialogs.tsx';
+import { ReasonText } from '../components/nurse/reason.tsx';
 import { VisitDrawer } from '../components/nurse/VisitDrawer.tsx';
 import { useNurseHospital } from '../hooks/useHospital.ts';
 import { useNow, usePoll } from '../hooks/usePoll.ts';
@@ -135,10 +136,10 @@ function VisitTable({ visits, onOpen, onCall }: { visits: StaffVisit[]; onOpen: 
     if (visit.status === 'waiting') return <>{duration(now - start)} <span className="text-sm text-muted">{tr(n.ongoing)}</span></>;
     return visit.calledAt ? duration(Date.parse(visit.calledAt) - start) : '—';
   };
-  const columns = [n.colVisit, n.colArrival, n.colWaited, n.colPriority, n.colStatus, n.colPlace, n.colRoom, n.colReport, n.colActions];
+  const columns = [n.colVisit, n.reason, n.colArrival, n.colWaited, n.colPriority, n.colStatus, n.colPlace, n.colRoom, n.colReport, n.colActions];
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[58rem] text-start">
+      <table className="w-full min-w-[68rem] text-start">
         <thead className="border-b border-line text-sm text-muted">
           <tr>{columns.map((c) => <th key={c.en} scope="col" className="px-3 py-3 text-start font-medium first:ps-5">{tr(c)}</th>)}</tr>
         </thead>
@@ -146,6 +147,7 @@ function VisitTable({ visits, onOpen, onCall }: { visits: StaffVisit[]; onOpen: 
           {visits.map((visit) => (
             <tr key={visit.id} className={visit.newReports ? 'bg-danger-wash' : 'hover:bg-surface'}>
               <th scope="row" className="py-3 ps-5 pe-3 text-start text-lg font-bold whitespace-nowrap"><VisitNumber>{visit.publicVisitNumber}</VisitNumber></th>
+              <td className="max-w-56 px-3"><ReasonText reason={visit.reason} /></td>
               <td className="px-3 whitespace-nowrap tabular-nums">{time(visit.registeredAt)}</td>
               <td className="px-3 whitespace-nowrap tabular-nums">{waited(visit)}</td>
               <td className="px-3 whitespace-nowrap">{visit.priority ? tr(n.level, { n: visit.priority }) : <span className="text-muted">{tr(n.notSet)}</span>}</td>
