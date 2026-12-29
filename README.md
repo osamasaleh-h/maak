@@ -15,6 +15,8 @@ A smart emergency department communication platform by team 3asfourrr, built for
 - Nurse dashboard: search, filters, reports, calling, stages, rooms, priority, history, QR renewal
 - Simple screen for patients: one tap gives large text, pictures, high contrast and a voice
 - Voice guidance in Arabic and English for status, reports and calls
+- Report alert for nurses: a full-screen message and a repeating alarm until someone acknowledges the report or mutes the sound
+- The nurse dashboard works on a phone
 - Waiting-room display (`/display`) with bilingual audio announcements
 - Support for patients without phones: staff are told who has not opened the portal, and can call aloud from their device
 - Arabic (default, right to left) and English
@@ -127,6 +129,16 @@ A report that nobody has acknowledged is flagged to the nurse, and the patient i
 
 This is a **demonstration setting that each hospital must review and approve**. It is not a clinical deadline or a safe waiting time, and it never changes a patient's priority or stage.
 
+## Report alert on the nurse page
+
+The nurse page checks for reports every 3 seconds. A new one covers the whole screen, on a phone or laptop.
+
+1. After signing in, look for **صوت التنبيهات مفعّل**. If the page says the sound is blocked, press **تفعيل التنبيهات**. Do this again after reloading the page.
+2. Turn the volume up. On an iPhone, also switch off silent mode. iPhones do not vibrate for web pages.
+3. **Keep the page open and the screen on.** There are no push notifications: a closed page, a locked phone or another app in front can miss or delay the alert. Turn off automatic screen lock during the demo.
+
+**Mute sound** never acknowledges a report, and a later report sounds again. The alert means "a new report arrived". It says nothing about severity and never changes priority or stage.
+
 ## Waiting-room display and voice
 
 1. Open `/display` on the TV or monitor, or press **شاشة الانتظار** on the nurse dashboard.
@@ -173,7 +185,7 @@ Resetting the demo adds fictional completed visits from the past week (60 for Al
 4. Scan the QR code with a phone. Check the visit number and waiting area.
 5. On the phone, press **شاشة أكبر وأسهل مع صوت**. It reads the current status aloud.
 6. On the phone, press **حالتي تغيّرت** and confirm.
-7. On the dashboard, acknowledge the report. The phone shows it within about 3 seconds.
+7. The nurse page shows the red alert and sounds the alarm. Press **تأكيد الاستلام**. The phone shows it within about 3 seconds.
 8. Start the review, then mark it reviewed.
 9. Call the patient to room 3. The phone and the display both show and announce it.
 10. On the phone, press **الطريق إلى غرفة الفحص 3** and listen to the directions.

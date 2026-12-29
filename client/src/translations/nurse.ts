@@ -102,6 +102,24 @@ export const quickReasons: Text[] = [
   { ar: 'دوخة', en: 'Dizziness' },
 ];
 
+/** "New report" only. Never word these as severity or urgency. */
+export const alarmText = {
+  title: { ar: 'بلاغ جديد من مريض', en: 'New patient report' },
+  note: { ar: 'أبلغ المريض أن حالته تغيّرت. هذا تنبيه بوصول بلاغ، وليس تقييمًا لخطورته.', en: 'The patient reported that their condition changed. This alert means a report arrived; it does not judge how serious it is.' },
+  others: { ar: 'بلاغات أخرى تنتظر: {n}', en: 'Other reports waiting: {n}' },
+  sent: { ar: 'وقت البلاغ', en: 'Report sent' },
+  seconds: { ar: '{n} ث', en: '{n} s' },
+  mute: { ar: 'كتم الصوت', en: 'Mute sound' },
+  muted: { ar: 'الصوت مكتوم. البلاغ ما زال ينتظر تأكيد الاستلام.', en: 'Sound muted. The report is still waiting to be acknowledged.' },
+  enable: { ar: 'تفعيل التنبيهات', en: 'Enable alerts' },
+  test: { ar: 'تجربة الصوت', en: 'Test sound' },
+  soundOn: { ar: 'صوت التنبيهات مفعّل', en: 'Alert sound is on' },
+  blocked: { ar: 'صوت التنبيهات متوقف', en: 'Alert sound is blocked' },
+  blockedShort: { ar: 'المتصفح يمنع الصوت.', en: 'The browser is blocking sound.' },
+  unsupported: { ar: 'هذا المتصفح لا يدعم صوت التنبيهات', en: 'This browser cannot play the alert sound' },
+  keepOpen: { ar: 'أبقِ هذه الصفحة مفتوحة والشاشة مضاءة.', en: 'Keep this page open and the screen on.' },
+} satisfies Record<string, Text>;
+
 export const historyText: Record<string, Text> = {
   'visit.created': { ar: 'تسجيل الزيارة', en: 'Visit registered' },
   'visit.status': { ar: 'تغيير المرحلة إلى: {to}', en: 'Stage changed to: {to}' },

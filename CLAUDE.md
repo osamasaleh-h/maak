@@ -70,6 +70,7 @@ The administrative assistant has no endpoint either, so questions never leave th
 - Every spoken message is also on screen. Never read Arabic with an English voice.
 - Essential messages have a `clip` name for optional recordings, which play before the device voice. A recording must say exactly the text on screen; `tests/recordings.test.ts` checks the scripts in `public/audio/README.md`. When no recording matches, pass no `clip`.
 - `pendingAnnouncements` decides what the display reads. Keep it pure and tested, so polling never repeats a call.
+- The nurse's report alert is `components/nurse/ReportAlarm.tsx`; its queue and muting are pure functions in `services/report-alarm.ts`. It must stay above every dialog: add new dashboard dialogs to its `stack`. Muting never acknowledges, and the wording never suggests severity.
 - `useDisplaySettings` applies text size and contrast through `data-` attributes on `<html>`, on patient pages only. Size text in `rem` and use colour tokens, or it will not respond.
 - New patient features need a version in `SimpleHome`, and the immediate-help reminder stays visible in both screens.
 
